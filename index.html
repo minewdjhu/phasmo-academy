@@ -146,7 +146,7 @@ const mastered=ids=>ids.filter(q=>(S.box[q.id]??-1)>=3).length;
 let R=null;
 
 /* ---------- VIEWS ---------- */
-function header(){const r=rank();return`<div class="top"><h1>GHOST <span>DRILL</span></h1><div><span class="pill">Rank <b>${r.name}</b></span> <span class="pill">XP <b>${S.xp}</b></span> <span class="pill">Best streak <b>${S.best}</b></span></div></div><div class="bar"><i style="width:${r.pct}%"></i></div>`}
+function header(){const r=rank();return`<div class="top"><h1>PHASMO <span>ACADEMY</span></h1><div><span class="pill">Rank <b>${r.name}</b></span> <span class="pill">XP <b>${S.xp}</b></span> <span class="pill">Best streak <b>${S.best}</b></span></div></div><div class="bar"><i style="width:${r.pct}%"></i></div>`}
 function menu(){
  R=null;const tot=mastered(Q);
  const missCount=Q.filter(q=>S.box[q.id]===0).length;
@@ -188,10 +188,12 @@ function done(){
 }
 menu();
 </script><script>
-/* Ghost Drill extras: accounts + sync, prestige, daily challenge, leaderboard, 6th category.
+/* Phasmo Academy extras: accounts + sync, prestige, daily challenge, leaderboard, 6th category.
    Set API to your server (e.g. 'https://phasmo.example.com/api'). Leave '' to play offline. */
 const DEFAULT_API='';
-const API=(localStorage.getItem('gd_api')||DEFAULT_API).replace(/\/+$/,'');
+const ADMIN=location.hash==='#admin'||localStorage.getItem('gd_admin')==='1';
+if(location.hash==='#admin')localStorage.setItem('gd_admin','1');
+let API=(localStorage.getItem('gd_api')||DEFAULT_API).replace(/\/+$/,'');
 const RND=Math.random;
 let A=null;try{A=JSON.parse(localStorage.getItem('gd_auth')||'null')}catch(e){}
 S.pr=S.pr||0;S.dl=S.dl||'';S.ds=S.ds||0;
@@ -229,7 +231,7 @@ async function board(){
 }
 
 /* header with prestige stars + account pill */
-header=function(){const r=rank();return`<div class="top"><h1>GHOST <span>DRILL</span></h1><div><span class="pill">${'⭐'.repeat(Math.min(S.pr,5))}${S.pr>5?'×'+S.pr:''} <b>${r.name}</b></span> <span class="pill">XP <b>${S.xp}</b></span> <span class="pill">Best streak <b>${S.best}</b></span> <span class="pill" id="acct" style="cursor:pointer">${A?A.n:'Log in'}</span></div></div><div class="bar"><i style="width:${r.pct}%"></i></div>`};
+header=function(){const r=rank();return`<div class="top"><h1>PHASMO <span>ACADEMY</span></h1><div><span class="pill">${'⭐'.repeat(Math.min(S.pr,5))}${S.pr>5?'×'+S.pr:''} <b>${r.name}</b></span> <span class="pill">XP <b>${S.xp}</b></span> <span class="pill">Best streak <b>${S.best}</b></span> <span class="pill" id="acct" style="cursor:pointer">${A?A.n:'Log in'}</span></div></div><div class="bar"><i style="width:${r.pct}%"></i></div>`};
 
 /* menu wrapper: adds daily, leaderboard, prestige, account */
 const _menu=menu;
@@ -238,7 +240,7 @@ menu=function(){
  const g=$('.grid');g.append(g.querySelector('[data-m=miss]'));
  g.insertAdjacentHTML('afterend',`<div class="grid"><button class="mode" id="dly"><b>📅 Daily Challenge</b><small>Same 10 for everyone · +10 XP per correct · daily streak ${S.ds}</small></button><button class="mode" id="brd"><b>🏆 Leaderboard & Wall of Fame</b><small>${A?'Logged in as '+A.n:'Log in to compete'}</small></button></div>`+(S.xp>=3500?`<p><button class="go" id="pre">⭐ Prestige now (max rank reached)</button></p>`:`<p style="color:var(--dim);font-size:.85rem">Reach Ghost Whisperer (3500 XP) to Prestige: +10% XP and a streak shield per star (max 3).</p>`));
  $('#dly').onclick=daily;$('#brd').onclick=board;
- $('#acct').onclick=()=>{if(A){if(confirm('Log out of '+A.n+'?')){A=null;localStorage.removeItem('gd_auth');menu()}}else loginView()};
+ 
  if($('#pre'))$('#pre').onclick=()=>{if(confirm('Prestige? XP and mastery reset. You keep your ⭐ and gain permanent bonuses.')){S.pr++;S.xp=0;S.box={};save();push();menu()}};
  $('#reset').onclick=()=>{if(confirm('Reset XP and mastery? (Prestige stars are kept)')){S.xp=0;S.box={};save();push();menu()}};
 };
@@ -402,7 +404,7 @@ menu=function(){
  app.innerHTML=header()+
  `<div class="card"><b>Mastery: ${tot}/${Q.length}</b> <span style="color:var(--dim)">(mastered = 3 right in a row)</span><div class="bar"><i style="width:${tot/Q.length*100}%"></i></div></div>`+
  `<div class="sec">Difficulty</div><div class="card"><div class="chips">${D5.map(([k,n])=>`<button class="chip ${L===k?'c3':''}" data-d="${k}">${n} · ${k==='ins'?Q.length:Q.filter(q=>q.lv==k).length}</button>`).join('')}</div><div style="color:var(--dim);font-size:.82rem;margin-top:8px">Insane = every question. Harder tiers pay more XP.</div></div>`+
- `<div class="row"><button class="ghost" id="hnt">💡 Hints: ${S.hints?'ON':'OFF'}</button><button class="ghost" id="bdg">🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</button><button class="ghost" id="srv">⚙ Server: ${API?'set':'not set'}</button></div>`+
+ `<div class="row"><button class="ghost" id="hnt">💡 Hints: ${S.hints?'ON':'OFF'}</button><button class="ghost" id="bdg">🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</button>${ADMIN?`<button class="ghost" id="srv">⚙ Server: ${API?'set':'not set'}</button>`:''}</div>`+
  `<div class="sec">Study modes</div><div class="grid">${study}</div>`+
  `<div class="sec">Challenges</div><div class="grid">`+
  `<button class="mode hot" id="tbm"><b>⏱️ Timed Blitz</b><small>10 questions · 15s each · 1.5× XP</small></button>`+
@@ -417,11 +419,70 @@ menu=function(){
  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dif=b.dataset.d;save();push();menu()});
  $('#tbm').onclick=()=>special('tb');$('#nmm').onclick=()=>special('nm');$('#dly').onclick=daily;$('#brd').onclick=board;
  $('#hnt').onclick=()=>{S.hints=!S.hints;save();push();menu()};$('#bdg').onclick=badges;
- $('#srv').onclick=()=>{const u=prompt('Server URL ending in /api, e.g. https://phasmo.yourdomain.com/api\nLeave empty for offline mode:',API);if(u!==null){u.trim()?localStorage.setItem('gd_api',u.trim()):localStorage.removeItem('gd_api');location.reload()}};
- $('#acct').onclick=()=>{if(A){if(confirm('Log out of '+A.n+'?')){A=null;localStorage.removeItem('gd_auth');menu()}}else loginView()};
+ if($('#srv'))$('#srv').onclick=()=>{const u=prompt('Server URL ending in /api, e.g. https://phasmo.yourdomain.com/api\nLeave empty for offline mode:',API);if(u!==null){u.trim()?localStorage.setItem('gd_api',u.trim()):localStorage.removeItem('gd_api');location.reload()}};
+ 
  if($('#pre'))$('#pre').onclick=()=>{if(confirm('Prestige? XP and mastery reset. You keep your ⭐ and gain permanent bonuses.')){S.pr++;S.xp=0;S.box={};save();push();menu()}};
  $('#reset').onclick=()=>{if(confirm('Reset XP and mastery? (Prestige stars are kept)')){S.xp=0;S.box={};save();push();menu()}};
 };
 menu();
 
+/* ===== v6: Phasmo Academy: accounts UI, live server connection, leaderboard page ===== */
+document.head.insertAdjacentHTML('beforeend','<style>.nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.nav button{padding:7px 14px;font-size:.9rem}.nav .go{margin:0}.lb{display:grid;grid-template-columns:34px 1fr auto auto;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.lb.me{background:#12281d;border-radius:8px}.sm{color:var(--dim);font-size:.82rem}.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1}.on{background:var(--ac)!important;color:#06100b!important;border-color:var(--ac)!important}.err{color:var(--bad);min-height:1.4em;font-size:.9rem}label{display:block;margin-top:8px;font-size:.9rem}</style>');
+const ONL={ok:false};
+async function ping(){let ok=false;if(API){try{ok=(await fetch(API+'/ping',{cache:'no-store'})).ok}catch(e){}}ONL.ok=ok;const d=document.getElementById('dot');if(d)d.textContent=API?(ok?'🟢 Online':'🔴 Offline'):'⚪ No server'}
+function merge(m){if(m&&m.data&&m.data.xp!==undefined&&(m.data.n||0)>=(S.n||0)){S=Object.assign({box:{},xp:0,best:0,pr:0,ach:{}},m.data);S.ds=m.ds||0}S.ach=S.ach||{};save()}
+async function pull(){try{merge(await api('/me'));return true}catch(e){if(e==='Log in first'){A=null;localStorage.removeItem('gd_auth')}return false}}
+header=function(){const r=rank(),st='⭐'.repeat(Math.min(S.pr,5))+(S.pr>5?'×'+S.pr:'');
+ return`<div class="top"><h1>PHASMO <span>ACADEMY</span></h1><div><span class="pill">${st} <b>${r.name}</b></span> <span class="pill">XP <b>${S.xp}</b></span> <span class="pill">Best streak <b>${S.best}</b></span></div></div><div class="bar"><i style="width:${r.pct}%"></i></div><div class="nav"><button class="ghost" data-nav="home">🏠 Home</button><button class="ghost" data-nav="lb">🏆 Leaderboard</button>${A?`<button class="ghost" data-nav="acct">👤 ${A.n}</button>`:'<button class="go" data-nav="login">🔑 Log in / Sign up</button>'}<span class="pill" id="dot">${API?(ONL.ok?'🟢 Online':'🔴 Offline'):'⚪ No server'}</span></div>`};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;({home:menu,lb:board,login:()=>loginView(),acct:accountView})[b.dataset.nav]()});
+
+function loginView(mode='in',msg=''){
+ const up=mode==='up';
+ app.innerHTML=header()+`<div class="card" style="max-width:440px;margin:0 auto"><div class="tabs"><button class="ghost ${up?'':'on'}" id="tin">Log in</button><button class="ghost ${up?'on':''}" id="tup">Create account</button></div>`+
+ (API?'':'<div class="err">The game server is offline right now. Please try again later.</div>')+
+ `<label>Username${up?' <span class="sm">· 3–16 letters, numbers or _</span>':''}</label><input class="in" id="un" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="username">`+
+ `<label>6-digit PIN${up?' <span class="sm">· not 123456 / 000000</span>':''}</label><input class="in" id="pw" maxlength="6" inputmode="numeric" autocomplete="${up?'new-password':'current-password'}" type="password" placeholder="••••••">`+
+ (up?'<label>Confirm PIN</label><input class="in" id="pw2" maxlength="6" inputmode="numeric" type="password" placeholder="••••••">':'')+
+ `<label class="sm"><input type="checkbox" id="sp"> Show PIN</label><div class="err" id="er">${msg}</div><button class="go" id="gob">${up?'Create account':'Log in'}</button>${up?'<p class="sm">Your PIN is your only password, so don\'t reuse a real one. Your current progress will be saved to the new account.</p>':''}</div>`;
+ const bad=(n,p,p2)=>!/^\w{3,16}$/.test(n)?'Username must be 3–16 letters, numbers or underscores.':!/^\d{6}$/.test(p)?'PIN must be exactly 6 digits.':up&&(/^(\d)\1{5}$/.test(p)||'0123456789'.includes(p)||'9876543210'.includes(p))?'That PIN is too easy to guess. Pick a less obvious one.':up&&p!==p2?'The two PINs do not match.':'';
+ const go=async()=>{const n=$('#un').value.trim(),p=$('#pw').value,e=bad(n,p,up?$('#pw2').value:'');if(e){$('#er').textContent=e;return}
+  $('#gob').disabled=true;$('#er').textContent='Connecting…';
+  try{const j=await api('/auth',{method:'POST',body:JSON.stringify({name:n,pin:p,create:up})});A={t:j.token,n:j.name};localStorage.setItem('gd_auth',JSON.stringify(A));if(!up)await pull();save();push();toast('Welcome, '+A.n+'!');menu()}
+  catch(x){$('#gob').disabled=false;$('#er').textContent=typeof x==='string'?x:'Could not reach the server. Please try again in a minute.'}};
+ $('#un').oninput=e=>e.target.value=e.target.value.replace(/[^A-Za-z0-9_]/g,'');
+ ['pw','pw2'].forEach(i=>{const el=document.getElementById(i);if(el){el.oninput=e=>e.target.value=e.target.value.replace(/\D/g,'');el.onkeydown=e=>{if(e.key==='Enter')go()}}});
+ $('#un').onkeydown=e=>{if(e.key==='Enter')go()};
+ $('#sp').onchange=()=>['pw','pw2'].forEach(i=>{const el=document.getElementById(i);if(el)el.type=$('#sp').checked?'text':'password'});
+ $('#gob').onclick=go;$('#tin').onclick=()=>loginView('in');$('#tup').onclick=()=>loginView('up');
+}
+function accountView(){
+ if(!A)return loginView();
+ app.innerHTML=header()+`<div class="card"><b style="font-size:1.2rem">👤 ${A.n}</b><div class="lb"><span>🎯</span><span>Correct answers</span><span></span><b>${S.n||0}</b></div><div class="lb"><span>⭐</span><span>Prestiges</span><span></span><b>${S.pr||0}</b></div><div class="lb"><span>🏅</span><span>Badges</span><span></span><b>${Object.keys(S.ach||{}).length}/${BD.length}</b></div><div class="lb"><span>🔥</span><span>Best streak</span><span></span><b>${S.best||0}</b></div><div class="lb"><span>📅</span><span>Daily streak</span><span></span><b>${S.ds||0}</b></div></div><div class="row"><button class="ghost" id="syn">🔄 Sync now</button><button class="ghost" id="lo">Log out</button></div>`;
+ $('#syn').onclick=async()=>{const ok=await pull();push();toast(ok?'Synced!':'Could not reach server');accountView()};
+ $('#lo').onclick=()=>{A=null;localStorage.removeItem('gd_auth');menu()};
+}
+board=async function(){
+ app.innerHTML=header()+'<div class="card">Loading…</div>';
+ let b;try{b=await api('/board')}catch(e){app.innerHTML=header()+`<div class="card"><b>Leaderboard unavailable</b><p class="sm">${API?'The server did not respond. It may be restarting.':'The game server is offline right now. Please try again later.'}</p><button class="go" id="rt">Retry</button></div>`;$('#rt').onclick=board;return}
+ const me=A?A.n.toLowerCase():'',star=n=>n?`<span title="Times prestiged">⭐×${n}</span>`:'<span class="sm">–</span>';
+ const bn=id=>{const x=BD.find(z=>z[0]===id);return x?x[1]+' '+x[2]:id};
+ const rows=b.top.map((u,i)=>`<div class="lb ${u.name.toLowerCase()===me?'me':''}"><b>${i+1}</b><span><b>${u.name}</b></span>${star(u.pr)}<span><b>${u.n}</b> <small class="sm">correct</small></span></div>`).join('')||'<div class="sm">No players yet. Be the first!</div>';
+ const R2=[['🎯 Most correct answers',b.rec.n],['🔥 Longest streak',b.rec.best],['✨ Most perfect rounds',b.rec.pf],['⭐ Most prestiges',b.rec.pr],['🏅 Most badges',b.rec.ba],['📅 Longest daily streak',b.rec.ds]].map(([t,r])=>r?`<div class="ex">${t}: <b>${r.name}</b> (${r.v})</div>`:'').join('');
+ const feed=b.feed.map(f=>`<div class="ex"><b>${f.name}</b> unlocked ${bn(f.id)}</div>`).join('')||'<div class="sm">No badges unlocked yet.</div>';
+ let fr='<div class="sm">Log in to add friends.</div>';
+ if(A){try{const f=await api('/friends');fr=f.friends.map((u,i)=>`<div class="lb ${u.name.toLowerCase()===me?'me':''}"><b>${i+1}</b><span><b>${u.name}</b>${u.name.toLowerCase()===me?' (you)':` <button class="ghost" data-rm="${u.name}" style="padding:1px 8px">remove</button>`}</span>${star(u.pr)}<span><b>${u.n}</b> <small class="sm">correct</small></span></div>`).join('')+'<div style="display:flex;gap:8px"><input class="in" id="fn" placeholder="add a friend by username" maxlength="16"><button class="go" id="fa" style="margin:8px 0">Add</button></div>'}catch(e){}}
+ const day=b.daily.map((u,i)=>`<div class="lb"><b>${i+1}</b><span><b>${u.name}</b></span><span></span><span><b>${u.score}/10</b> <small class="sm">${u.t}s</small></span></div>`).join('')||'<div class="sm">Nobody has played today\'s daily yet.</div>';
+ const fame=b.fame.map(u=>`<div class="lb"><span>🌟</span><span><b>${u.name}</b></span>${star(u.pr)}<span class="sm">${u.xp} XP</span></div>`).join('')||'<div class="sm">Nobody has prestiged yet.</div>';
+ app.innerHTML=header()+`<div class="card"><b>🏆 Leaderboard</b> <span class="sm">· most questions answered correctly · ${b.players} players</span>${rows}</div>`+
+ `<div class="card" style="margin-top:12px"><b>🌟 Notable achievements</b>${R2}<div class="sm" style="margin-top:10px">Recent badge unlocks</div>${feed}</div>`+
+ `<div class="card" style="margin-top:12px"><b>👥 Friends board</b>${fr}</div><div class="card" style="margin-top:12px"><b>📅 Today's daily</b>${day}</div><div class="card" style="margin-top:12px"><b>🌠 Wall of Fame (prestige)</b>${fame}</div>`;
+ if(A&&$('#fa')){$('#fa').onclick=()=>api('/friend',{method:'POST',body:JSON.stringify({name:$('#fn').value.trim()})}).then(board).catch(e=>alert(e));app.querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>api('/unfriend',{method:'POST',body:JSON.stringify({name:x.dataset.rm})}).then(board))}
+};
+(async()=>{
+ if(!localStorage.getItem('gd_api')){try{const j=await(await fetch('server.json?t='+Date.now(),{cache:'no-store'})).json();if(j&&typeof j.api==='string')API=j.api.replace(/\/+$/,'')}catch(e){}}
+ await ping();if(A&&ONL.ok){await pull();push()}
+ if(!R&&!document.querySelector('input'))menu();
+ setInterval(ping,60000);
+})();
+menu();
 </script></body></html>
