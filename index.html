@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ghost Drill – Phasmophobia Trainer</title>
+<style>
+:root{--bg:#0b0d12;--card:#151922;--line:#252b38;--tx:#e6e9f0;--dim:#8b93a5;--ac:#7cf7c3;--bad:#ff5d6c;--ok:#4fd48a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#1a2030,var(--bg) 60%);color:var(--tx);font:16px/1.5 system-ui,sans-serif;min-height:100vh}
+#app{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.2rem 0;letter-spacing:.04em}h1 span{color:var(--ac)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-size:.85rem;color:var(--dim)}.pill b{color:var(--ac)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+.mode{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;transition:.15s}
+.mode:hover{border-color:var(--ac);transform:translateY(-2px)}.mode b{display:block;font-size:1.05rem}.mode small{color:var(--dim)}
+.opt{display:block;width:100%;text-align:left;background:#10131b;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin:8px 0}
+.opt:hover:not(:disabled){border-color:var(--ac)}.opt.ok{border-color:var(--ok);background:#12281d}.opt.no{border-color:var(--bad);background:#2d141a}
+.opt:disabled{cursor:default;color:var(--tx)}
+.q{font-size:1.1rem;margin:.4rem 0 .6rem}.tag{font-size:.75rem;color:var(--ac);text-transform:uppercase;letter-spacing:.1em}
+.ex{margin-top:10px;padding:10px 12px;border-left:3px solid var(--ac);background:#10131b;border-radius:6px;color:var(--dim);font-size:.93rem}
+.go{background:var(--ac);color:#06100b;border:0;border-radius:10px;padding:10px 18px;font-weight:700;margin-top:12px}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:.8rem;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
+.c0{border-color:var(--bad);color:var(--bad)}.c1{border-color:#e6a23c;color:#e6a23c}.c2{border-color:#c8d65b;color:#c8d65b}.c3{border-color:var(--ok);color:var(--ok)}
+.flash{animation:f .35s}@keyframes f{50%{filter:brightness(1.8)}}
+footer{color:var(--dim);font-size:.78rem;margin-top:24px;text-align:center}
+</style></head><body><div id="app"></div>
+<script>
+/* ---------- DATA ---------- */
+const EV={E:'EMF Level 5',F:'Freezing Temps',U:'UV Fingerprints',O:'Ghost Orbs',W:'Ghost Writing',S:'Spirit Box',D:'D.O.T.S.'};
+const G={Spirit:'ESW',Wraith:'ESD',Phantom:'SUD',Poltergeist:'SUW',Banshee:'UOD',Jinn:'EUF',Mare:'SOW',Revenant:'OWF',Shade:'EWO',Demon:'UWF',Yurei:'OFD',Oni:'EFD',Yokai:'SOD',Hantu:'UOF',Goryo:'EUD',Myling:'EUW',Onryo:'SOF',Twins:'ESF',Raiju:'EOD',Obake:'EUO',Moroi:'SWF',Deogen:'SWD',Thaye:'OWD',Dayan:'EOS',Kormos:'SOU',Obambo:'WUD',Deildegast:'EWD',Mimic:'SUF'};
+// [ghost, tell, explanation]  (from your research reports)
+const T=[
+['Wraith','Teleports to a player, leaving EMF 2 where it vanished, and refuses to step in salt','Salt line + no footprints + sudden teleports = Wraith.'],
+['Banshee','Targets ONE player; ~1-in-3 chance to scream on the parabolic mic; crucifix range is 5 m','Only the chosen victim is hunted, so others can run outside.'],
+['Dayan','Female-only; speeds up when you move near it and crawls when you stand still','Test: stand still vs. move around it and watch the speed.'],
+['Kormos','Blind: tracks footsteps/noise. Stand still and silent and it ignores you','Sprinting is its top-priority sound.'],
+['Deogen','Always knows where you are (hiding won\'t save you); very fast far away, ~0.4 m/s up close','Fast at range, crawls when close: you can loop it.'],
+['Gallu','Cycles Calm / Enraged / Weakened roughly every 2 min; enraged it ignores salt','If a fast ghost walks over salt, think enraged Gallu.'],
+['Goryo','Only shows on D.O.T.S. via camera when nobody is in the room; stays in its favourite room','Put a camera up and leave.'],
+['Hantu','Faster in cold rooms (up to 2.7 m/s, breaker off), slow in warm ones; visible breath','Breaker ON keeps it slow.'],
+['Jinn','Speeds to 2.5 m/s when it sees you from 3 m+ AND the breaker is on; can\'t switch the breaker off','Kill the power and it loses the boost.'],
+['Mare','Never turns lights ON; instantly flicks off a switch you turn on near it','Hunts at 60% in dark, 40% in light.'],
+['Moroi','Speeds up as sanity drops (up to 3.7 m/s); curses players for double sanity drain','Smudge blinds it for 7.5 s instead of 5.'],
+['Myling','Very quiet footsteps (audible only ~12 m); lots of parabolic mic sounds','Footsteps are the giveaway: you hear it late.'],
+['Obake','Shapeshifts its model mid-hunt; 6-finger UV prints; rarely leaves prints (25%)','"What was that?" = Obake.'],
+['Obambo','Swaps between Aggressive and Calm every 2 minutes','Watch for speed/activity changes on a timer.'],
+['Oni','Manifests fully far more often (66% vs 33%) and does NOT throw objects like a Poltergeist','Very visible and active.'],
+['Onryo','Hunts right after blowing out 3 flames; cannot light any flame','The same candle blown twice counts twice.'],
+['Phantom','Taking its photo makes it vanish','Still dangerous afterwards.'],
+['Poltergeist','Throws objects constantly; a pile of stacked items all goes flying together','Cluster items and watch.'],
+['Raiju','Speeds up (~2.5 m/s) near active electronics; flickers electronics from 15 m','Loud heartbeat near powered electronics.'],
+['Revenant','~1.0 m/s without line of sight, ~3.0 m/s once it sees you','Break line of sight and hide.'],
+['Shade','Won\'t hunt while a player is in its room; never does a singing event','Shy: hunts at 35%.'],
+['Spirit','After you smudge it, it can\'t hunt for 180 s (double normal)','Plain ghost otherwise.'],
+['Thaye','Ages: starts fast (~2.75 m/s) and slows toward 1.0 m/s; Ouija age answers are high','Older Thaye = slower and calmer.'],
+['Twins','Two hunt speeds: 1.5 m/s and 1.9 m/s; interactions from two places at once','Two ghosts acting as one.'],
+['Yokai','Hears voices/electronics only within ~2.5 m; talking near it raises hunt threshold to 80%','Stay quiet near it.'],
+['Yurei','Fully slams the exit door shut; smudging in its room traps it for 90 s','Door slams drain about 15% sanity.'],
+['Aswang','Can\'t kill you in a hiding spot (hunt just ends); no grace period on the next hunt','Slow base speed, speeds up fast when it has LOS.'],
+['Demon','Can hunt at any sanity; hunts again 60 s after a smudge (instead of 90)','Most aggressive hunter.'],
+['Deildegast','Starts hunts at 3.0 m/s and loses 0.1 m/s for every object it throws (min 0.4)','Watch the speed drop as items fly.'],
+['Mimic','Always shows fake Ghost Orbs and copies other ghosts\' abilities for a while','Orbs + two other clues: check for a 4th.']];
+// [question, correct, [wrongs], explanation]
+const F=[
+['How long does a normal smudge blind a ghost?','5 seconds',['2 seconds','7.5 seconds','10 seconds'],'7.5 s is Moroi\'s special value.'],
+['After a smudge in its room, how long before a Spirit can hunt again?','180 seconds',['60 seconds','90 seconds','120 seconds'],'Double the normal 90 s.'],
+['After a smudge, how long until a Demon can hunt again?','60 seconds',['90 seconds','120 seconds','180 seconds'],'Faster than the standard 90 s.'],
+['Default hunt sanity threshold?','50%',['30%','40%','65%'],'Many ghosts shift it up or down.'],
+['Which ghost can hunt at ANY sanity?','Demon',['Spirit','Oni','Mare'],'Even near 100% sanity.'],
+['Hunt threshold of Shade?','35%',['15%','50%','75%'],'Plus: won\'t hunt if you are in its room.'],
+['Hunt threshold at which Thaye starts?','75%',['35%','50%','60%'],'It drops as Thaye ages.'],
+['Mare hunts at what sanity in the dark?','60%',['40%','50%','75%'],'40% in light.'],
+['Yokai\'s threshold if people talk near it?','80%',['50%','60%','70%'],'Quiet = safer.'],
+['Kormos\' threshold if a player sprints nearby?','70%',['50%','60%','80%'],'Sprinting is loud.'],
+['Dayan\'s threshold when a player moves near it?','60%',['40%','50%','75%'],'Default is 50%.'],
+['Revenant speed with line of sight?','~3.0 m/s',['~1.7 m/s','~2.2 m/s','~2.5 m/s'],'Only ~1.0 m/s without LOS.'],
+['Hantu\'s top speed in a freezing room?','~2.7 m/s',['~1.7 m/s','~2.0 m/s','~3.3 m/s'],'Breaker off = cold = fast.'],
+['Moroi\'s top speed at near-zero sanity?','~3.7 m/s',['~2.5 m/s','~3.0 m/s','~4.5 m/s'],'Gets faster as sanity falls.'],
+['Raiju flickers electronics from how far?','15 m',['5 m','10 m','20 m'],'Most ghosts do 10 m.'],
+['Crucifix range vs. Banshee?','5 m',['2 m','3 m','10 m'],'3 m for most ghosts.'],
+['Myling footsteps are only audible up to about…','12 m',['3 m','6 m','25 m'],'Hard to hear coming.'],
+['Which evidence is ALWAYS present for a Mimic regardless of difficulty?','Ghost Orbs',['Freezing Temps','Spirit Box','D.O.T.S.'],'It\'s a fake extra clue.'],
+['Max evidence a ghost shows on Nightmare?','2',['0','1','3'],'Insanity = 1, 0-evidence = none.'],
+['Forced evidence: Hantu always gives…','Freezing Temps',['UV Fingerprints','Ghost Orbs','D.O.T.S.'],'Also Goryo = D.O.T.S., Obake = UV, Deogen/Moroi = Spirit Box.'],
+['Forced evidence: Goryo always gives…','D.O.T.S.',['EMF Level 5','Spirit Box','Ghost Writing'],'Appears on camera with nobody in the room.'],
+['Forced evidence: Obake always gives…','UV Fingerprints',['Freezing Temps','Spirit Box','Ghost Orbs'],'Its 6-finger prints are a bonus tell.'],
+['Forced evidence: Deogen and Moroi both give…','Spirit Box',['EMF Level 5','D.O.T.S.','Ghost Writing'],'On 1–2 evidence settings.'],
+['What temperature counts as Freezing evidence?','0 °C (32 °F) or lower',['5 °C','Any visible breath','−10 °C'],'Seeing breath alone isn\'t enough.'],
+['EMF levels: what does Level 3 mean?','An object was thrown',['Interaction','Manifestation','Nothing, it\'s noise'],'2 = interaction, 3 = throw, 4 = manifestation, 5 = evidence.'],
+['Slowest speed of Deildegast after many throws?','0.4 m/s',['1.0 m/s','1.7 m/s','2.0 m/s'],'Starts 3.0, −0.1 per throw.'],
+['Obambo switches state every…','2 minutes',['30 seconds','1 minute','5 minutes'],'Aggressive ↔ Calm.'],
+['How many flame blow-outs trigger an Onryo hunt?','3',['1','2','5'],'Counts blows, not candles.'],
+['Which ghost\'s Spirit Box evidence is only gained within 2.5 m due to hearing range?','Yokai',['Banshee','Mare','Kormos'],'It barely hears you from afar.']];
+// [statement, isTrue, explanation]
+const M=[
+['Mimic\'s Ghost Orbs count as real evidence.',false,'They are fake: it has 3 real clues + Orbs.'],
+['A Banshee hunts every player at once.',false,'It picks one target.'],
+['Seeing your breath proves freezing evidence.',false,'You need a thermometer at 0 °C or below.'],
+['A Shade can hunt while you are standing in its room.',false,'It never hunts with a player in the room.'],
+['A Wraith happily walks through salt.',false,'It refuses to step in it.'],
+['A Spirit won\'t hunt for 3 minutes after a smudge.',true,'180 s.'],
+['An Onryo can blow out the same candle twice and it counts both times.',true,'3 blows = hunt.'],
+['On Nightmare, a thorough no-D.O.T.S. result rules out Goryo.',true,'Goryo\'s D.O.T.S. is forced.'],
+['Both Twins hunt at the exact same speed.',false,'1.5 m/s and 1.9 m/s.'],
+['A Demon can start a hunt at very high sanity.',true,'Any sanity.'],
+['A Kormos notices you if you stand still and silent in front of it.',false,'It is blind and needs sound.'],
+['A Mare will turn lights ON.',false,'It only turns them off.'],
+['Moroi gets slower as sanity drops.',false,'It gets faster.'],
+['Thaye gets faster as it ages.',false,'It slows down.'],
+['A Banshee has about a 1-in-3 chance to scream on the parabolic mic.',true,'Unique scream sound.'],
+['Hantu is faster in warm rooms.',false,'Cold rooms = fast.'],
+['A Jinn keeps its speed boost with the breaker off.',false,'Boost requires the breaker on.'],
+['Taking a Phantom\'s photo makes it vanish.',true,'Classic Phantom test.']];
+const NAMES=[...new Set([...Object.keys(G),...T.map(t=>t[0])])];
+
+/* ---------- HELPERS & QUESTION BUILDERS ---------- */
+const sh=a=>[...a].sort(()=>Math.random()-.5),pick=(n,a)=>sh(a).slice(0,n);
+const ev=k=>[...k].map(c=>EV[c]);
+const Q=[];
+for(const g in G){
+ if(g!=='Mimic'){
+  Q.push({id:'e1'+g,m:'ev',g,f:()=>({q:`Which ghost has exactly these 3 evidence?<br><b>${ev(G[g]).join(' • ')}</b>`,o:sh([g,...pick(3,NAMES.filter(n=>n!==g&&G[n]))]),a:g,ex:`${g}: ${ev(G[g]).join(', ')}.`})});
+  Q.push({id:'e2'+g,m:'ev',g,f:()=>{const no=Object.keys(EV).filter(c=>!G[g].includes(c));const a=EV[pick(1,no)[0]];return{q:`Which of these is <b>NOT</b> evidence for the ${g}?`,o:sh([a,...ev(G[g])]),a,ex:`${g}: ${ev(G[g]).join(', ')}.`}}});
+  Q.push({id:'e3'+g,m:'ev',g,f:()=>{const k=pick(2,[...G[g]]).join('');const c=Object.keys(G).filter(n=>n!==g&&n!=='Mimic'&&[...k].every(x=>G[n].includes(x))),o=[g,...pick(3,c.length>=3?c:NAMES.filter(n=>n!==g&&G[n]))];return{q:`You found <b>${ev(k).join(' + ')}</b>. Which of these ghosts is <b>still possible</b>?`,o:sh(o),a:g,ex:`${g} has ${ev(G[g]).join(', ')}.`}}});
+ }
+}
+T.forEach(([g,t,ex])=>{
+ Q.push({id:'t1'+g,m:'tell',g,f:()=>({q:`Which ghost?<br><b>${t}</b>`,o:sh([g,...pick(3,NAMES.filter(n=>n!==g))]),a:g,ex})});
+ Q.push({id:'t2'+g,m:'tell',g,f:()=>{const ws=pick(3,T.filter(x=>x[0]!==g)).map(x=>x[1]);return{q:`Which tell belongs to the <b>${g}</b>?`,o:sh([t,...ws]),a:t,ex}}});
+});
+F.forEach(([q,a,w,ex],i)=>Q.push({id:'f'+i,m:'rule',f:()=>({q,o:sh([a,...w]),a,ex})}));
+M.forEach(([s,t,ex],i)=>Q.push({id:'m'+i,m:'rule',f:()=>({q:`True or false?<br><b>${s}</b>`,o:['True','False'],a:t?'True':'False',ex})}));
+const MODES={all:['Mixed Gauntlet','Everything, weakest questions first'],ev:['Evidence Lab','Combos, odd-one-out, elimination'],tell:['Tells (0-Evidence)','Behaviour, speeds, quirks'],rule:['Numbers & Myths','Thresholds, timers, true/false'],miss:['Review Misses','Only things you\'ve got wrong']};
+
+/* ---------- STATE ---------- */
+let S={box:{},xp:0,best:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem('ghostdrill')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('ghostdrill',JSON.stringify(S))}catch(e){}};
+const RANKS=[[0,'Sceptic'],[150,'Rookie'],[400,'Investigator'],[900,'Medium'],[1800,'Exorcist'],[3500,'Ghost Whisperer']];
+const rank=()=>{let r=RANKS[0],n=null;RANKS.forEach((x,i)=>{if(S.xp>=x[0]){r=x;n=RANKS[i+1]}});return{name:r[1],pct:n?(S.xp-r[0])/(n[0]-r[0])*100:100,next:n?n[0]-S.xp:0}};
+const $=s=>document.querySelector(s),app=$('#app');
+const mastered=ids=>ids.filter(q=>(S.box[q.id]??-1)>=3).length;
+let R=null;
+
+/* ---------- VIEWS ---------- */
+function header(){const r=rank();return`<div class="top"><h1>GHOST <span>DRILL</span></h1><div><span class="pill">Rank <b>${r.name}</b></span> <span class="pill">XP <b>${S.xp}</b></span> <span class="pill">Best streak <b>${S.best}</b></span></div></div><div class="bar"><i style="width:${r.pct}%"></i></div>`}
+function menu(){
+ R=null;const tot=mastered(Q);
+ const missCount=Q.filter(q=>S.box[q.id]===0).length;
+ app.innerHTML=header()+`<div class="card"><b>Mastery: ${tot}/${Q.length} questions</b> <span style="color:var(--dim)">(a question is mastered after 3 right answers in a row)</span><div class="bar"><i style="width:${tot/Q.length*100}%"></i></div></div><div class="grid">`+Object.entries(MODES).map(([k,[n,d]])=>{const ids=k==='all'?Q:k==='miss'?[]:Q.filter(q=>q.m===k);return`<button class="mode" data-m="${k}"><b>${n}</b><small>${d}</small><br><small>${k==='miss'?missCount+' to review':mastered(ids)+'/'+ids.length+' mastered'}</small></button>`}).join('')+`</div><div class="card"><b>Ghost mastery</b><div style="color:var(--dim);font-size:.85rem;margin-bottom:8px">Red = weak, green = solid, grey = not seen yet</div><div class="chips">`+NAMES.map(n=>{const qs=Q.filter(q=>q.g===n&&(S.box[q.id]!==undefined));const all=Q.filter(q=>q.g===n);if(!all.length)return'';const avg=qs.length?qs.reduce((a,q)=>a+S.box[q.id],0)/qs.length:-1;return`<span class="chip ${avg<0?'':'c'+Math.min(3,Math.floor(avg))}">${n}</span>`}).join('')+`</div></div><p style="text-align:center"><button class="ghost" id="reset">Reset progress</button></p><footer>Progress is saved in this browser (localStorage). Questions come from your research reports.</footer>`;
+ app.querySelectorAll('.mode').forEach(b=>b.onclick=()=>start(b.dataset.m));
+ $('#reset').onclick=()=>{if(confirm('Wipe all progress?')){S={box:{},xp:0,best:0};save();menu()}};
+}
+function draw(mode,n){
+ let pool=Q.filter(q=>mode==='all'||(mode==='miss'?S.box[q.id]===0:q.m===mode)),out=[];
+ while(out.length<n&&pool.length){const w=pool.map(q=>{const b=S.box[q.id];return b===undefined?6:[8,4,2,1,.3][b]});let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(r>w[i]&&i<w.length-1){r-=w[i];i++}out.push(pool.splice(i,1)[0])}
+ return out;
+}
+function start(mode){
+ const qs=draw(mode,10);
+ if(!qs.length){alert('Nothing to review yet. Go get some wrong first!');return}
+ R={qs,i:0,score:0,streak:0,miss:[],mode};show();
+}
+function show(){
+ if(R.i>=R.qs.length)return done();
+ const q=R.qs[R.i],d=q.f();R.cur={q,d,ans:false};
+ app.innerHTML=header()+`<div class="card"><div class="tag">${MODES[R.mode][0]} · ${R.i+1}/${R.qs.length} · streak ${R.streak}</div><div class="bar"><i style="width:${R.i/R.qs.length*100}%"></i></div><div class="q">${d.q}</div><div id="opts">${d.o.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><div id="fb"></div></div><p><button class="ghost" id="quit">Quit round</button></p>`;
+ app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+ $('#quit').onclick=menu;
+}
+function answer(i){
+ const{q,d}=R.cur;const ok=d.o[i]===d.a;
+ app.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(d.o[j]===d.a)b.classList.add('ok');else if(j===i)b.classList.add('no')});
+ const b=S.box[q.id];
+ if(ok){S.box[q.id]=Math.min(4,(b??0)+1);R.score++;R.streak++;S.xp+=10+Math.min(R.streak,5);S.best=Math.max(S.best,R.streak)}
+ else{S.box[q.id]=0;R.streak=0;R.miss.push(d)}
+ save();
+ $('#fb').innerHTML=`<div class="ex flash"><b>${ok?'Correct!':'Not quite.'}</b> ${d.ex||''}</div><button class="go" id="nx">${R.i+1>=R.qs.length?'Finish':'Next'}</button>`;
+ $('#nx').onclick=()=>{R.i++;show()};$('#nx').focus();
+}
+function done(){
+ const p=R.score/R.qs.length;S.xp+=R.score===R.qs.length?25:0;save();
+ app.innerHTML=header()+`<div class="card"><div class="tag">Round complete</div><div class="q">${R.score}/${R.qs.length} ${p===1?'– flawless! (+25 XP)':p>=.7?'– solid work':'– keep drilling, repetition wins'}</div>${R.miss.length?`<b>Review these:</b>`+R.miss.map(d=>`<div class="ex">${d.q.replace(/<br>/g,' ')}<br><b style="color:var(--ac)">Answer: ${d.a}</b> – ${d.ex||''}</div>`).join(''):''}<button class="go" id="again">Another round</button> <button class="ghost" id="home">Menu</button></div>`;
+ const m=R.mode;$('#again').onclick=()=>start(m);$('#home').onclick=menu;
+}
+menu();
+</script></body></html>
