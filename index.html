@@ -117,7 +117,7 @@ const M=[
 const NAMES=[...new Set([...Object.keys(G),...T.map(t=>t[0])])];
 
 /* ---------- HELPERS & QUESTION BUILDERS ---------- */
-const sh=a=>[...a].sort(()=>Math.random()-.5),pick=(n,a)=>sh(a).slice(0,n);
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},pick=(n,a)=>sh(a).slice(0,n);
 const ev=k=>[...k].map(c=>EV[c]);
 const Q=[];
 for(const g in G){
@@ -187,4 +187,241 @@ function done(){
  const m=R.mode;$('#again').onclick=()=>start(m);$('#home').onclick=menu;
 }
 menu();
+</script><script>
+/* Ghost Drill extras: accounts + sync, prestige, daily challenge, leaderboard, 6th category.
+   Set API to your server (e.g. 'https://phasmo.example.com/api'). Leave '' to play offline. */
+const DEFAULT_API='';
+const API=(localStorage.getItem('gd_api')||DEFAULT_API).replace(/\/+$/,'');
+const RND=Math.random;
+let A=null;try{A=JSON.parse(localStorage.getItem('gd_auth')||'null')}catch(e){}
+S.pr=S.pr||0;S.dl=S.dl||'';S.ds=S.ds||0;
+document.head.insertAdjacentHTML('beforeend','<style>.in{display:block;width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid var(--line);background:#10131b;color:var(--tx);font:inherit}</style>');
+
+/* 6th category: Gear & Strategy */
+[['Which tool records a Banshee\'s scream?','Parabolic Microphone',['EMF Reader','Thermometer','Smudge Stick'],'Banshee has a ~1-in-3 chance to scream on it.'],
+['What do you need to catch Goryo on D.O.T.S.?','A video camera with nobody in the room',['A spirit box','Salt in the doorway','A crucifix'],'Set up the camera and leave.'],
+['Where do you place the Ghost Writing book?','On the floor in the ghost room',['In the van','On the breaker','Outside'],'Check it for writing after interactions.'],
+['What do you use to test for Wraith?','Salt',['Candles','Pills','Crucifix'],'Wraith refuses to step in salt.'],
+['What do you use to test for Onryo?','Candles / lighter',['Salt','Parabolic mic','Ouija board'],'3 blown flames = hunt.'],
+['Where do you use UV light for prints?','Doors, light switches, windows',['The ceiling','The van floor only','Inside the fuse box'],'Ghosts leave prints on things they touch.'],
+['What does a crucifix do?','Stops hunts starting within its range',['Heals sanity','Reveals the ghost','Freezes the ghost'],'~3 m normally, 5 m vs. Banshee.'],
+['What restores sanity?','Sanity Pills',['Smudge Stick','Salt','Photo camera'],'Carry spares on hard difficulties.'],
+['What do you need to light a smudge stick?','A lighter',['A flashlight','An EMF reader','Salt'],'Smudge sticks must be lit before use.'],
+['Best Spirit Box conditions?','Lights off, in the ghost room',['Lights on, in the van','In a hallway','Outside'],'Ask short questions and wait.']
+].forEach(([q,a,w,ex],i)=>Q.push({id:'g'+i,m:'gear',f:()=>({q,o:sh([a,...w]),a,ex})}));
+MODES.gear=['Gear & Strategy','Tools, tests, setups'];
+Object.defineProperty(MODES,'daily',{value:['Daily Challenge',''],enumerable:false});
+
+/* online */
+const api=async(p,o={})=>{if(!API)throw'No server configured';const r=await fetch(API+p,{...o,headers:{'Content-Type':'application/json',...(A?{Authorization:'Bearer '+A.t}:{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw j.error||'Error';return j};
+let pt;const push=()=>{if(!A)return;clearTimeout(pt);pt=setTimeout(()=>api('/me',{method:'PUT',body:JSON.stringify({data:S})}).catch(()=>{}),1500)};
+function loginView(msg=''){
+ app.innerHTML=header()+`<div class="card"><b>Log in / Create account</b><p style="color:var(--dim)">Username + 6-digit PIN. Progress syncs across devices.</p><input class="in" id="un" placeholder="username" maxlength="16"><input class="in" id="pw" placeholder="6-digit PIN" inputmode="numeric" maxlength="6" type="password"><div style="color:var(--bad)">${msg}</div><button class="go" id="li">Log in</button> <button class="ghost" id="ca">Create account</button> <button class="ghost" id="bk">Back</button></div>`;
+ const go=async c=>{try{const j=await api('/auth',{method:'POST',body:JSON.stringify({name:$('#un').value.trim(),pin:$('#pw').value,create:c})});A={t:j.token,n:j.name};localStorage.setItem('gd_auth',JSON.stringify(A));const m=await api('/me');if(m.data&&(m.data.pr||0)*1e5+(m.data.xp||0)>=S.pr*1e5+S.xp){S=Object.assign({box:{},xp:0,best:0,pr:0},m.data);S.ds=m.ds||0}save();push();menu()}catch(e){loginView(e)}};
+ $('#li').onclick=()=>go(false);$('#ca').onclick=()=>go(true);$('#bk').onclick=menu;
+}
+async function board(){
+ app.innerHTML=header()+'<div class="card">Loading…</div>';
+ try{const b=await api('/board'),st=n=>'⭐'.repeat(Math.min(n,5)),row=(a,f)=>a.map((u,i)=>`<div class="ex">#${i+1} <b>${u.name}</b> ${f(u)}</div>`).join('')||'<div class="ex">Nobody yet</div>';
+  app.innerHTML=header()+`<div class="card"><b>🏆 Leaderboard</b>${row(b.top,u=>`${st(u.pr)} ${u.xp} XP · best streak ${u.best}`)}<br><b>📅 Today's daily</b>${row(b.daily,u=>`${u.score}/10 in ${u.t}s`)}<br><b>🌟 Wall of Fame (prestige)</b>${row(b.fame,u=>st(u.pr)+' Prestige '+u.pr)}<button class="go" id="bk">Back</button></div>`}
+ catch(e){app.innerHTML=header()+'<div class="card">Leaderboard needs the server (set API in extra.js).<br><button class="go" id="bk">Back</button></div>'}
+ $('#bk').onclick=menu;
+}
+
+/* header with prestige stars + account pill */
+header=function(){const r=rank();return`<div class="top"><h1>GHOST <span>DRILL</span></h1><div><span class="pill">${'⭐'.repeat(Math.min(S.pr,5))}${S.pr>5?'×'+S.pr:''} <b>${r.name}</b></span> <span class="pill">XP <b>${S.xp}</b></span> <span class="pill">Best streak <b>${S.best}</b></span> <span class="pill" id="acct" style="cursor:pointer">${A?A.n:'Log in'}</span></div></div><div class="bar"><i style="width:${r.pct}%"></i></div>`};
+
+/* menu wrapper: adds daily, leaderboard, prestige, account */
+const _menu=menu;
+menu=function(){
+ Math.random=RND;_menu();
+ const g=$('.grid');g.append(g.querySelector('[data-m=miss]'));
+ g.insertAdjacentHTML('afterend',`<div class="grid"><button class="mode" id="dly"><b>📅 Daily Challenge</b><small>Same 10 for everyone · +10 XP per correct · daily streak ${S.ds}</small></button><button class="mode" id="brd"><b>🏆 Leaderboard & Wall of Fame</b><small>${A?'Logged in as '+A.n:'Log in to compete'}</small></button></div>`+(S.xp>=3500?`<p><button class="go" id="pre">⭐ Prestige now (max rank reached)</button></p>`:`<p style="color:var(--dim);font-size:.85rem">Reach Ghost Whisperer (3500 XP) to Prestige: +10% XP and a streak shield per star (max 3).</p>`));
+ $('#dly').onclick=daily;$('#brd').onclick=board;
+ $('#acct').onclick=()=>{if(A){if(confirm('Log out of '+A.n+'?')){A=null;localStorage.removeItem('gd_auth');menu()}}else loginView()};
+ if($('#pre'))$('#pre').onclick=()=>{if(confirm('Prestige? XP and mastery reset. You keep your ⭐ and gain permanent bonuses.')){S.pr++;S.xp=0;S.box={};save();push();menu()}};
+ $('#reset').onclick=()=>{if(confirm('Reset XP and mastery? (Prestige stars are kept)')){S.xp=0;S.box={};save();push();menu()}};
+};
+
+/* shield + prestige XP bonus */
+const _ans=answer;
+answer=function(i){const x=S.xp,s=R.streak,m=1+.1*S.pr;_ans(i);const g=S.xp-x;
+ if(g>0&&m>1)S.xp+=Math.round(g*(m-1));
+ else if(!g&&s>0&&R.shield>0){R.shield--;R.streak=s}
+ save();push()};
+const _st=start;
+start=function(m){_st(m);if(R)R.shield=Math.min(S.pr,3)};
+
+/* daily challenge */
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+async function daily(){
+ let d={date:new Date().toISOString().slice(0,10)};try{d=await api('/daily')}catch(e){}
+ if(d.done||S.dl===d.date)return alert('You already did today\'s daily. Come back tomorrow!');
+ Math.random=mulberry(+d.date.replace(/-/g,''));
+ R={qs:sh(Q).slice(0,10),i:0,score:0,streak:0,miss:[],mode:'daily',t0:Date.now(),date:d.date,shield:0};show();
+}
+const _done=done;
+done=function(){
+ if(R.mode==='daily'){Math.random=RND;S.dl=R.date;S.xp+=R.score*10;
+  if(A)api('/daily',{method:'POST',body:JSON.stringify({score:R.score,t:Math.round((Date.now()-R.t0)/1000)})}).then(j=>{S.ds=j.ds;save();push()}).catch(()=>{});
+  save();push()}
+ _done();
+};
+
+/* ===== v3: hints, timed blitz, nightmare, spot the fake, badges, friends ===== */
+S.n=S.n||0;S.pf=S.pf||0;S.pl=S.pl||0;S.tw=S.tw||0;S.nw=S.nw||0;S.ach=S.ach||{};S.hints=!!S.hints;
+Object.keys(G).filter(g=>g!=='Mimic').forEach(g=>Q.push({id:'x'+g,m:'fake',g,f:()=>{const keep=pick(2,[...G[g]]),bad=pick(1,Object.keys(EV).filter(c=>!G[g].includes(c)))[0],o=sh([...keep,bad]);return{q:`The journal entry for <b>${g}</b> lists:<br><b>${o.map(c=>EV[c]).join(' • ')}</b><br>One entry has been tampered with. Which one?`,o:o.map(c=>EV[c]),a:EV[bad],ex:`${g}: ${ev(G[g]).join(', ')}.`}}}));
+MODES.fake=['Spot the Fake','Find the tampered evidence'];
+Object.defineProperty(MODES,'tb',{value:['Timed Blitz',''],enumerable:false});
+Object.defineProperty(MODES,'nm',{value:['Nightmare',''],enumerable:false});
+
+const BD=[['first','🕯️','First Contact','Get 1 answer right',s=>s.n>=1],['n100','💯','Centurion','100 correct answers',s=>s.n>=100],['n500','🔮','Paranormal Expert','500 correct answers',s=>s.n>=500],['st10','🔥','On a Roll','10 in a row',s=>s.best>=10],['st25','⚡','Unstoppable','25 in a row',s=>s.best>=25],['pf1','✨','Flawless','A perfect round',s=>s.pf>=1],['pf5','👑','Perfectionist','5 perfect rounds',s=>s.pf>=5],['ds3','📅','Regular','3-day daily streak',s=>s.ds>=3],['ds7','🗓️','Week of Haunts','7-day daily streak',s=>s.ds>=7],['tw','⏱️','Beat the Clock','8+/10 in Timed Blitz',s=>s.tw>=1],['nw','💀','Survivor','10+ correct in Nightmare',s=>s.nw>=1],['pr1','⭐','Reborn','Prestige once',s=>s.pr>=1],['m50','📘','Studious','Master half the questions',s=>mastered(Q)>=Q.length/2],['m100','🧠','Know-It-All','Master every question',s=>mastered(Q)>=Q.length]];
+const toast=t=>{const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--ac);padding:10px 16px;border-radius:12px;z-index:9';document.body.append(d);setTimeout(()=>d.remove(),3500)};
+const chk=()=>{S.ach=S.ach||{};BD.forEach(([id,ic,n,d,f])=>{if(!S.ach[id]&&f(S)){S.ach[id]=1;toast(ic+' Badge unlocked: '+n)}})};
+function badges(){app.innerHTML=header()+`<div class="card"><b>🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</b><div class="grid">`+BD.map(([id,ic,n,d])=>`<div class="card" style="${S.ach[id]?'':'opacity:.4'}"><b>${S.ach[id]?ic:'🔒'} ${n}</b><br><small style="color:var(--dim)">${d}</small></div>`).join('')+`</div><button class="go" id="bk">Back</button></div>`;$('#bk').onclick=menu}
+
+/* hints: a nudge, never the answer */
+let hintFor=c=>{const a=c.d.a;if(a==='True'||a==='False')return'Ask yourself what the ghost\'s mechanic actually requires.';if(/^[~\d]/.test(a))return'Think about the default value and which ghosts change it.';let h='The answer starts with “'+a[0]+'”.';if(G[a])h+=' It shares '+EV[G[a][0]]+' with other ghosts.';return h};
+
+/* timer */
+let TI=null;const clr=()=>{clearInterval(TI);TI=null};
+function startTimer(){const t0=Date.now(),ms=R.sec*1000;R.left=ms;$('.q').insertAdjacentHTML('beforebegin','<div class="bar"><i id="tm" style="background:var(--bad)"></i></div>');
+ TI=setInterval(()=>{R.left=ms-(Date.now()-t0);const e=$('#tm');if(e)e.style.width=Math.max(0,R.left/ms*100)+'%';if(R.left<=0){clr();answer(-1)}},100)}
+const _show=show;
+show=function(){clr();_show();if(!R||R.i>=R.qs.length||!$('#fb'))return;R.hinted=false;
+ if(R.nm)$('.tag').insertAdjacentText('beforeend',' · '+'❤️'.repeat(R.lives));
+ if(S.hints&&!R.nm)($('#fb').innerHTML='<button class="ghost" id="hint">💡 Hint (−30% XP)</button>',$('#hint').onclick=()=>{R.hinted=true;$('#fb').innerHTML=`<div class="ex">💡 ${hintFor(R.cur)}</div>`});
+ if(R.timed)startTimer()};
+function special(k){const nm=k==='nm';R={qs:draw('all',nm?20:10),i:0,score:0,streak:0,miss:[],mode:k,timed:1,sec:nm?8:15,lives:nm?3:0,nm,shield:0};show()}
+
+/* answer: timers, lives, bonuses, stats, badges */
+const _ans2=answer;
+answer=function(i){if(!R||!R.cur||R.cur.ans)return;R.cur.ans=true;clr();const x=S.xp,s=R.streak,m=1+.1*S.pr;_ans2(i);const g=S.xp-x;
+ if(g>0){S.n=(S.n||0)+1;S.xp=x+Math.round(g*(S.xp-x>0?1:1)*(R.mode==='tb'?1.5:R.nm?2:1)*(R.hinted?.7:1)*(1))-0}
+ else if(R.lives){R.lives--;if(!R.lives)R.qs.length=R.i+1}
+ chk()};
+const _done2=done;
+done=function(){S.pl=(S.pl||0)+1;if(R.score===R.qs.length)S.pf=(S.pf||0)+1;if(R.mode==='tb'&&R.score>=8)S.tw=1;if(R.nm&&R.score>=10)S.nw=1;_done2();chk();save();push()};
+
+/* friends + boards */
+board=async function(){
+ app.innerHTML=header()+'<div class="card">Loading…</div>';
+ try{const b=await api('/board'),st=n=>'⭐'.repeat(Math.min(n,5)),row=(a,f)=>a.map((u,i)=>`<div class="ex">#${i+1} <b>${u.name}</b> ${f(u)}</div>`).join('')||'<div class="ex">Nobody yet</div>';let fr='';
+  if(A){const f=await api('/friends');fr='<b>👥 Friends board</b>'+f.friends.map((u,i)=>`<div class="ex">#${i+1} <b>${u.name}</b> ${st(u.pr)} ${u.xp} XP · streak ${u.best}${u.daily!==null?' · daily '+u.daily+'/10':''} ${u.name.toLowerCase()===A.n.toLowerCase()?'(you)':`<button class="ghost" data-rm="${u.name}">remove</button>`}</div>`).join('')+'<div style="display:flex;gap:8px"><input class="in" id="fn" placeholder="add a friend by username" maxlength="16"><button class="go" id="fa" style="margin:8px 0">Add</button></div><br>'}
+  app.innerHTML=header()+`<div class="card">${fr||'<div class="ex">Log in to add friends.</div>'}<b>🏆 Leaderboard</b>${row(b.top,u=>`${st(u.pr)} ${u.xp} XP · best streak ${u.best}`)}<br><b>📅 Today's daily</b>${row(b.daily,u=>`${u.score}/10 in ${u.t}s`)}<br><b>🌟 Wall of Fame</b>${row(b.fame,u=>st(u.pr)+' Prestige '+u.pr)}<button class="go" id="bk">Back</button></div>`;
+  if(A){$('#fa').onclick=()=>api('/friend',{method:'POST',body:JSON.stringify({name:$('#fn').value.trim()})}).then(board).catch(e=>alert(e));app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>api('/unfriend',{method:'POST',body:JSON.stringify({name:b.dataset.rm})}).then(board))}}
+ catch(e){app.innerHTML=header()+'<div class="card">Leaderboard needs the server (set API in extra.js).<br><button class="go" id="bk">Back</button></div>'}
+ $('#bk').onclick=menu;
+};
+
+/* menu: timed + nightmare cards, hints toggle, badges */
+const _menu3=menu;
+menu=function(){clr();_menu3();const g=$('.grid');
+ g.insertAdjacentHTML('beforeend','<button class="mode" id="tbm"><b>⏱️ Timed Blitz</b><small>10 questions · 15s each · 1.5× XP</small></button><button class="mode" id="nmm"><b>💀 Nightmare</b><small>20 questions · 8s · 3 lives · no hints · 2× XP</small></button>');
+ g.append(g.querySelector('[data-m=miss]'));
+ $('#tbm').onclick=()=>special('tb');$('#nmm').onclick=()=>special('nm');
+ $('#reset').parentElement.insertAdjacentHTML('beforebegin',`<p style="text-align:center"><button class="ghost" id="hnt">💡 Hints: ${S.hints?'ON':'OFF'}</button> <button class="ghost" id="bdg">🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</button></p>`);
+ $('#hnt').onclick=()=>{S.hints=!S.hints;save();push();menu()};$('#bdg').onclick=badges;
+};
+
+/* ===== v4: General Knowledge, difficulty tiers, per-question hints ===== */
+document.head.insertAdjacentHTML('beforeend','<style>.chip{cursor:pointer;background:none;font:inherit;font-size:.85rem}</style>');
+// [question, correct, wrongs, explanation, hint]  (general knowledge, independent of the guides)
+const GEN=[
+['Which studio develops Phasmophobia?','Kinetic Games',['Red Barrels','Behaviour Interactive','Fatshark'],'A small UK-based indie team.','A small independent team from the UK.'],
+['How many players can investigate together?','4',['2','6','8'],'Teams are 1–4 players.','Think about how many seats fit in the van.'],
+['In which year did Phasmophobia launch in Early Access?','2020',['2018','2019','2021'],'September 2020; it exploded on streams.','It blew up on streams during worldwide lockdowns.'],
+['How many different evidence types are there?','7',['5','6','9'],'EMF 5, Freezing, UV, Orbs, Writing, Spirit Box, D.O.T.S.','Count the icons in your journal.'],
+['Which of these is a cursed possession?','Haunted Mirror',['Parabolic Microphone','Sanity Pills','Tripod'],'Others: Ouija Board, Music Box, Tarot Cards, Summoning Circle, Monkey Paw, Voodoo Doll.','Gazing into it carries a price.'],
+['How many cards are in the Tarot deck?','10',['5','7','13'],'Ten cards, each with its own effect.','More than a hand, fewer than a dozen.'],
+['How many uses does a Crucifix have?','2',['1','3','5'],'It burns up after two uses.','A pair.'],
+['How many uses does a salt shaker have?','3',['1','2','5'],'Three uses before it is empty.','More than a pair, fewer than a handful.'],
+['How much sanity do Sanity Pills restore?','40%',['10%','25%','75%'],'Pills restore 40%.','More than a quarter, less than half.'],
+['Which of these is a real map?','Sunny Meadows',['Hill House','Camp Crystal Lake','Raccoon General'],'A large mental institution map.','It is a big institution for the mentally unwell.'],
+['Which map is a school?','Brownstone High School',['Sunny Meadows','Point Hope','Camp Woodwind'],'Lockers, classrooms and a gym.','Expect lockers and classrooms.'],
+['Which map is a lighthouse?','Point Hope',['Edgefield','Bleasdale','Grafton'],'Point Hope Lighthouse.','It stands on a coastline.'],
+['Which is the highest standard difficulty?','Insanity',['Nightmare','Professional','Intermediate'],'Insanity sits above Nightmare.','It goes beyond even Nightmare.'],
+['Does darkness drain sanity faster than light?','Yes, faster',['No, slower','No difference','Only on Amateur'],'Stay in lit areas when you can.','Why do teams turn lights on?'],
+['Which item lets you watch a room live from the truck?','Video Camera',['Thermometer','Salt','Ouija Board'],'Place it on a tripod and watch the truck monitors.','It records and transmits what it sees.'],
+['Which tool measures room temperature?','Thermometer',['EMF Reader','Photo Camera','Smudge Stick'],'0 °C or below is Freezing Temps.','Its name starts with a Greek word for heat.'],
+['What does a good ghost photo earn you?','Bonus money',['Sanity back','Free equipment','A faster van'],'Photos boost the end-of-contract payout.','It matters when you collect your pay.']
+];
+GEN.forEach(([q,a,w,ex],i)=>Q.push({id:'k'+i,m:'gen',f:()=>({q,o:sh([a,...w]),a,ex})}));
+MODES.gen=['General Knowledge','Maps, items, the basics'];
+
+/* difficulty levels: 1 Easy, 2 Medium, 3 Hard, 4 Expert (Insane = all) */
+const CL=new Set(['Spirit','Wraith','Phantom','Poltergeist','Banshee','Jinn','Mare','Revenant','Shade','Demon','Yurei','Oni']);
+Q.forEach(q=>{const c=CL.has(q.g),p=q.id[0],k=q.id[1];
+ q.lv=q.m==='gen'?(+q.id.slice(1)<9?1:2):q.m==='gear'||p==='m'?1:p==='e'?(k==='1'?(c?2:3):k==='2'?(c?1:2):(c?3:4)):p==='x'?(c?1:2):p==='t'?(k==='1'?(c?2:3):(c?3:4)):(()=>{const f=F[+q.id.slice(1)];return/m\/s/.test(f[1])||/Forced/.test(f[0])?4:/hresh|sanity|hunt/.test(f[0])?3:2})()});
+draw=function(mode,n){const L=S.dif&&S.dif!=='ins'?+S.dif:0;let pool=Q.filter(q=>(mode==='all'||(mode==='miss'?S.box[q.id]===0:q.m===mode))&&(!L||q.lv===L)),out=[];
+ while(out.length<n&&pool.length){const w=pool.map(q=>{const b=S.box[q.id];return b===undefined?6:[8,4,2,1,.3][b]});let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(r>w[i]&&i<w.length-1){r-=w[i];i++}out.push(pool.splice(i,1)[0])}return out};
+const _ans3=answer;
+answer=function(i){const q=R&&R.cur&&R.cur.q,x=S.xp;_ans3(i);const g=S.xp-x;if(g>0&&q)S.xp=x+Math.round(g*(.8+.2*q.lv))};
+
+/* hints written for each question (no answers given away) */
+const HF=['Under 10 seconds, and one ghost type stretches it.','This is the longest smudge cooldown of any ghost.','This is the shortest smudge cooldown, below the standard 90 s.','It is the baseline most ghosts shift up or down.','The name suggests it follows no rules and shows no mercy.','A shy ghost: it hunts later than default, so a lower number.','It starts high, then drops as it ages.','Darkness makes it bolder, so higher than default.','Noise near it raises this far above 50%.','Sprinting pushes it above default, but less than Yokai\'s talking trigger.','Movement near it only raises it slightly above 50%.','The top of the normal speed range once it sees you.','Fast, but a little under Revenant\'s fastest.','This is the fastest speed in the game, at low sanity.','Larger than the usual 10 m interference range.','A little larger than the usual 3 m.','Its footsteps are quiet, so the range is well under 25 m.','Fake evidence; a round light.','Fewer than the usual 3, but more than Insanity\'s 1.','Think of its signature trait: cold.','Think of what only a camera can show.','Its odd fingerprints give it away.','It is the evidence that needs you to talk to the ghost.','Water freezes at this number.','It sits between interaction and manifestation.','This is the slowest speed of any ghost here.','It switches state on a timer measured in minutes.','A number small enough to count on one hand.','Its trait involves talking and a very short hearing range.'];
+const HM=['Think about what the name "Mimic" implies about its evidence.','Her name suggests a lone target.','A thermometer reading is the proof, not what you see.','Shyness is its whole concept.','Its one weakness is in the name of this item.','Spirit has the longest smudge cooldown.','Count the blow-outs, not the number of candles.','Forced evidence means it must appear.','Plural name, plural speeds.','It is the most aggressive hunter.','Remember which sense Kormos lacks.','Mare prefers darkness.','Think of the opposite: sanity loss feeds it.','Age wears it down.','A scream sound, but not every time.','It loves the cold.','Its boost needs a power source.','A photo does something unusual to it.'];
+const HG=['It is a dish-shaped microphone.','It needs a recording device when you are away.','It needs a surface the ghost can reach.','A common kitchen mineral laid in a line.','Something with a flame.','Look where hands touch most.','It prevents a hunt from starting rather than ending one.','A small consumable you swallow.','Something that makes a small flame.','Ghosts respond more readily in dim light when close.'];
+const cnt=c=>Object.values(G).filter(v=>v.includes(c)).length;
+hintFor=c=>{const q=c.q,d=c.d,p=q.id[0],k=q.id[1],g=q.g,i=+q.id.slice(1);
+ if(q.m==='gen')return GEN[i][4];if(q.m==='gear')return HG[i];if(q.m==='rule')return p==='f'?HF[i]:HM[i];
+ if(p==='e'&&k==='1'){const r=[...G[g]].sort((a,b)=>cnt(a)-cnt(b))[0];return`Only ${cnt(r)} ghosts can show ${EV[r]}. Check which options have it first.`}
+ if(p==='e'&&k==='2')return`${EV[G[g][0]]} is definitely real for ${g}. Cross it out.`;
+ if(p==='e'&&k==='3'){const m=d.q.match(/<b>(.*?) \+ (.*?)<\/b>/);return`Reject any ghost that lacks ${m[1]}, then check ${m[2]}.`}
+ if(p==='x'){const r=[...G[g]].find(c=>d.o.includes(EV[c]));return`${EV[r]} is genuinely on ${g}'s journal, so it isn't the fake.`}
+ if(p==='t'&&k==='1')return G[g]?`Its journal includes ${EV[G[g][0]]}, shared by ${cnt(G[g][0])} ghosts.`:'A newer ghost: focus on how it hunts, not its evidence.';
+ if(p==='t'){const a=d.a;return/m\/s|speed|faster|slow|fast/i.test(a)?'This tell is about movement speed.':/salt|smudge/i.test(a)?'This tell involves salt or smudging.':/sanity|%|threshold/i.test(a)?'This tell is about sanity.':/hunt/i.test(a)?'This tell is about how or when it hunts.':'This tell is about how it acts around you or objects, not its speed.'}
+ return'Think back to the journal entry for this ghost.'};
+
+/* difficulty selector in the menu */
+const _menu4=menu;
+menu=function(){_menu4();const D5=[['ins','Insane'],['1','Easy'],['2','Medium'],['3','Hard'],['4','Expert']];
+ $('#hnt').parentElement.insertAdjacentHTML('beforebegin',`<div class="card"><b>Difficulty</b> <span style="color:var(--dim);font-size:.85rem">(Insane = every question; harder tiers pay more XP)</span><div class="chips" style="margin-top:8px">`+D5.map(([k,n])=>`<button class="chip ${(S.dif||'ins')===k?'c3':''}" data-d="${k}">${n} · ${k==='ins'?Q.length:Q.filter(q=>q.lv==k).length}</button>`).join('')+'</div></div>');
+ app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dif=b.dataset.d;save();push();menu()})};
+menu();
+
+
+/* ===== v5: final menu layout, in-quiz hint toggle, routing fixes ===== */
+document.head.insertAdjacentHTML('beforeend','<style>.sec{margin:22px 0 2px;color:var(--dim);text-transform:uppercase;letter-spacing:.14em;font-size:.75rem}.mode.hot{border-color:#3b6b58;background:linear-gradient(135deg,#151922,#14261f)}.mode.red{border-color:#6b3b44;background:linear-gradient(135deg,#151922,#2a161b)}.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}</style>');
+const _st5=start;
+start=function(m){if(m==='tb'||m==='nm')return special(m);if(m==='daily')return daily();_st5(m)};
+function hintUI(){const f=$('#fb');if(!f||!R||R.nm||!R.cur||R.cur.ans)return;
+ if(S.hints){f.innerHTML='<button class="ghost" id="hint">💡 Hint (−30% XP)</button> <button class="ghost" id="hoff">Hints: ON</button>';
+  $('#hint').onclick=()=>{R.hinted=true;f.innerHTML=`<div class="ex">💡 ${hintFor(R.cur)}</div>`};
+  $('#hoff').onclick=()=>{S.hints=false;save();push();hintUI()}}
+ else{f.innerHTML='<button class="ghost" id="hon">💡 Hints: OFF (tap to enable)</button>';$('#hon').onclick=()=>{S.hints=true;save();push();hintUI()}}}
+const _s5=show;
+show=function(){_s5();hintUI()};
+menu=function(){
+ clr();Math.random=RND;R=null;S.ach=S.ach||{};
+ const tot=mastered(Q),miss=Q.filter(q=>S.box[q.id]===0).length,L=S.dif||'ins';
+ const cnt=k=>{const ids=k==='all'?Q:Q.filter(q=>q.m===k);return mastered(ids)+'/'+ids.length+' mastered'};
+ const D5=[['ins','Insane'],['1','Easy'],['2','Medium'],['3','Hard'],['4','Expert']];
+ const study=['all','ev','tell','rule','gear','fake','gen'].map(k=>`<button class="mode" data-m="${k}"><b>${MODES[k][0]}</b><small>${MODES[k][1]}</small><br><small>${cnt(k)}</small></button>`).join('');
+ const chips=NAMES.map(n=>{const all=Q.filter(q=>q.g===n);if(!all.length)return'';const qs=all.filter(q=>S.box[q.id]!==undefined),avg=qs.length?qs.reduce((a,q)=>a+S.box[q.id],0)/qs.length:-1;return`<span class="chip ${avg<0?'':'c'+Math.min(3,Math.floor(avg))}">${n}</span>`}).join('');
+ app.innerHTML=header()+
+ `<div class="card"><b>Mastery: ${tot}/${Q.length}</b> <span style="color:var(--dim)">(mastered = 3 right in a row)</span><div class="bar"><i style="width:${tot/Q.length*100}%"></i></div></div>`+
+ `<div class="sec">Difficulty</div><div class="card"><div class="chips">${D5.map(([k,n])=>`<button class="chip ${L===k?'c3':''}" data-d="${k}">${n} · ${k==='ins'?Q.length:Q.filter(q=>q.lv==k).length}</button>`).join('')}</div><div style="color:var(--dim);font-size:.82rem;margin-top:8px">Insane = every question. Harder tiers pay more XP.</div></div>`+
+ `<div class="row"><button class="ghost" id="hnt">💡 Hints: ${S.hints?'ON':'OFF'}</button><button class="ghost" id="bdg">🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</button><button class="ghost" id="srv">⚙ Server: ${API?'set':'not set'}</button></div>`+
+ `<div class="sec">Study modes</div><div class="grid">${study}</div>`+
+ `<div class="sec">Challenges</div><div class="grid">`+
+ `<button class="mode hot" id="tbm"><b>⏱️ Timed Blitz</b><small>10 questions · 15s each · 1.5× XP</small></button>`+
+ `<button class="mode red" id="nmm"><b>💀 Nightmare</b><small>20 questions · 8s · 3 lives · no hints · 2× XP</small></button>`+
+ `<button class="mode hot" id="dly"><b>📅 Daily Challenge</b><small>Same 10 for everyone · daily streak ${S.ds||0}</small></button>`+
+ `<button class="mode hot" id="brd"><b>🏆 Leaderboard, Friends & Wall of Fame</b><small>${A?'Logged in as '+A.n:'Log in to compete'}</small></button>`+
+ `<button class="mode" data-m="miss"><b>Review Misses</b><small>Only things you've got wrong</small><br><small>${miss} to review</small></button></div>`+
+ (S.xp>=3500?`<p style="text-align:center"><button class="go" id="pre">⭐ Prestige now (max rank reached)</button></p>`:`<p style="color:var(--dim);font-size:.85rem;text-align:center">Reach Ghost Whisperer (3500 XP) to Prestige: +10% XP and a streak shield per star (max 3).</p>`)+
+ `<div class="sec">Ghost mastery</div><div class="card"><div style="color:var(--dim);font-size:.85rem;margin-bottom:8px">Red = weak, green = solid, grey = not seen yet</div><div class="chips">${chips}</div></div>`+
+ `<p style="text-align:center"><button class="ghost" id="reset">Reset progress (keeps prestige)</button></p><footer>Progress saves in this browser${A?' and syncs to your account':''}.</footer>`;
+ app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
+ app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dif=b.dataset.d;save();push();menu()});
+ $('#tbm').onclick=()=>special('tb');$('#nmm').onclick=()=>special('nm');$('#dly').onclick=daily;$('#brd').onclick=board;
+ $('#hnt').onclick=()=>{S.hints=!S.hints;save();push();menu()};$('#bdg').onclick=badges;
+ $('#srv').onclick=()=>{const u=prompt('Server URL ending in /api, e.g. https://phasmo.yourdomain.com/api\nLeave empty for offline mode:',API);if(u!==null){u.trim()?localStorage.setItem('gd_api',u.trim()):localStorage.removeItem('gd_api');location.reload()}};
+ $('#acct').onclick=()=>{if(A){if(confirm('Log out of '+A.n+'?')){A=null;localStorage.removeItem('gd_auth');menu()}}else loginView()};
+ if($('#pre'))$('#pre').onclick=()=>{if(confirm('Prestige? XP and mastery reset. You keep your ⭐ and gain permanent bonuses.')){S.pr++;S.xp=0;S.box={};save();push();menu()}};
+ $('#reset').onclick=()=>{if(confirm('Reset XP and mastery? (Prestige stars are kept)')){S.xp=0;S.box={};save();push();menu()}};
+};
+menu();
+
 </script></body></html>
