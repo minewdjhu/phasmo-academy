@@ -30,7 +30,7 @@ footer{color:var(--dim);font-size:.78rem;margin-top:24px;text-align:center}
 <script>
 /* ---------- DATA ---------- */
 const EV={E:'EMF Level 5',F:'Freezing Temps',U:'UV Fingerprints',O:'Ghost Orbs',W:'Ghost Writing',S:'Spirit Box',D:'D.O.T.S.'};
-const G={Spirit:'ESW',Wraith:'ESD',Phantom:'SUD',Poltergeist:'SUW',Banshee:'UOD',Jinn:'EUF',Mare:'SOW',Revenant:'OWF',Shade:'EWO',Demon:'UWF',Yurei:'OFD',Oni:'EFD',Yokai:'SOD',Hantu:'UOF',Goryo:'EUD',Myling:'EUW',Onryo:'SOF',Twins:'ESF',Raiju:'EOD',Obake:'EUO',Moroi:'SWF',Deogen:'SWD',Thaye:'OWD',Dayan:'EOS',Kormos:'SOU',Obambo:'WUD',Deildegast:'EWD',Mimic:'SUF'};
+const G={Spirit:'ESW',Wraith:'ESD',Phantom:'SUD',Poltergeist:'SUW',Banshee:'UOD',Jinn:'EUF',Mare:'SOW',Revenant:'OWF',Shade:'EWO',Demon:'UWF',Yurei:'OFD',Oni:'EFD',Yokai:'SOD',Hantu:'UOF',Goryo:'EUD',Myling:'EUW',Onryo:'SOF',Twins:'ESF',Raiju:'EOD',Obake:'EUO',Moroi:'SWF',Deogen:'SWD',Thaye:'OWD',Dayan:'EOS',Kormos:'SOU',Obambo:'WUD',Deildegast:'EWD',Mimic:'SUF',Aswang:'WFD',Gallu:'ESU'};
 // [ghost, tell, explanation]  (from your research reports)
 const T=[
 ['Wraith','Teleports to a player, leaving EMF 2 where it vanished, and refuses to step in salt','Salt line + no footprints + sudden teleports = Wraith.'],
@@ -324,7 +324,7 @@ menu=function(){clr();_menu3();const g=$('.grid');
  g.append(g.querySelector('[data-m=miss]'));
  $('#tbm').onclick=()=>special('tb');$('#nmm').onclick=()=>special('nm');
  $('#reset').parentElement.insertAdjacentHTML('beforebegin',`<p style="text-align:center"><button class="ghost" id="hnt">💡 Hints: ${S.hints?'ON':'OFF'}</button> <button class="ghost" id="bdg">🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</button></p>`);
- $('#hnt').onclick=()=>{S.hints=!S.hints;save();push();menu()};$('#bdg').onclick=badges;if($('#adm'))$('#adm').onclick=adminView;
+ $('#hnt').onclick=()=>{S.hints=!S.hints;save();push();menu()};$('#bdg').onclick=badges;if($('#adm'))$('#adm').onclick=adminView;app.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>globalThis[b.dataset.tool]());
 };
 
 /* ===== v4: General Knowledge, difficulty tiers, per-question hints ===== */
@@ -400,7 +400,7 @@ menu=function(){
  const tot=mastered(Q),miss=Q.filter(q=>S.box[q.id]===0).length,L=S.dif||'ins';
  const cnt=k=>{const ids=k==='all'?Q:Q.filter(q=>q.m===k);return mastered(ids)+'/'+ids.length+' mastered'};
  const D5=[['ins','Insane'],['1','Easy'],['2','Medium'],['3','Hard'],['4','Expert']];
- const study=['all','ev','tell','rule','gear','fake','gen'].map(k=>`<button class="mode" data-m="${k}"><b>${MODES[k][0]}</b><small>${MODES[k][1]}</small><br><small>${cnt(k)}</small></button>`).join('');
+ const study=['all','ev','tell','rule','gear','fake','gen'].map(k=>`<button class="mode" data-m="${k}"><b>${MODES[k][0]}</b><small>${MODES[k][1]}</small><br><small>${cnt(k)}</small></button>`).join('')+'<button class="mode hot" data-tool="phasChecker"><b>🧰 Phas Checker</b><small>Live checklist: rule ghosts out as you play</small></button><button class="mode" data-tool="factsView"><b>📖 Fun Facts</b><small>Flip through ghost facts · no points</small></button>';
  const chips=NAMES.map(n=>{const all=Q.filter(q=>q.g===n);if(!all.length)return'';const qs=all.filter(q=>S.box[q.id]!==undefined),avg=qs.length?qs.reduce((a,q)=>a+S.box[q.id],0)/qs.length:-1;return`<span class="chip ${avg<0?'':'c'+Math.min(3,Math.floor(avg))}">${n}</span>`}).join('');
  app.innerHTML=header()+
  `<div class="card"><b>Mastery: ${tot}/${Q.length}</b> <span style="color:var(--dim)">(mastered = 3 right in a row)</span><div class="bar"><i style="width:${tot/Q.length*100}%"></i></div></div>`+
@@ -412,6 +412,7 @@ menu=function(){
  `<button class="mode red" id="nmm"><b>💀 Nightmare</b><small>20 questions · 8s · 3 lives · no hints · 2× XP</small></button>`+
  `<button class="mode hot" id="dly"><b>📅 Daily Challenge</b><small>Same 10 for everyone · daily streak ${S.ds||0}</small></button>`+
  `<button class="mode hot" id="brd"><b>🏆 Leaderboard, Friends & Wall of Fame</b><small>${A?'Logged in as '+A.n:'Log in to compete'}</small></button>`+
+ `<button class="mode hot" data-tool="factQuiz"><b>❓ Fact Quiz</b><small>Fun facts, each followed by a question · 8 XP per correct answer</small></button>`+
  `<button class="mode" data-m="miss"><b>Review Misses</b><small>Only things you've got wrong</small><br><small>${miss} to review</small></button></div>`+
  (S.xp>=3500?`<p style="text-align:center"><button class="go" id="pre">⭐ Prestige now (max rank reached)</button></p>`:`<p style="color:var(--dim);font-size:.85rem;text-align:center">Reach Ghost Whisperer (3500 XP) to Prestige: +10% XP and a streak shield per star (max 3).</p>`)+
  `<div class="sec">Ghost mastery</div><div class="card"><div style="color:var(--dim);font-size:.85rem;margin-bottom:8px">Red = weak, green = solid, grey = not seen yet</div><div class="chips">${chips}</div></div>`+
@@ -419,7 +420,7 @@ menu=function(){
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dif=b.dataset.d;save();push();menu()});
  $('#tbm').onclick=()=>special('tb');$('#nmm').onclick=()=>special('nm');$('#dly').onclick=daily;$('#brd').onclick=board;
- $('#hnt').onclick=()=>{S.hints=!S.hints;save();push();menu()};$('#bdg').onclick=badges;if($('#adm'))$('#adm').onclick=adminView;
+ $('#hnt').onclick=()=>{S.hints=!S.hints;save();push();menu()};$('#bdg').onclick=badges;if($('#adm'))$('#adm').onclick=adminView;app.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>globalThis[b.dataset.tool]());
  if($('#srv'))$('#srv').onclick=()=>{const u=prompt('Server URL ending in /api, e.g. https://phasmo.yourdomain.com/api\nLeave empty for offline mode:',API);if(u!==null){u.trim()?localStorage.setItem('gd_api',u.trim()):localStorage.removeItem('gd_api');location.reload()}};
  
  if($('#pre'))$('#pre').onclick=()=>{if(confirm('Prestige? XP and mastery reset. You keep your ⭐ and gain permanent bonuses.')){S.pr++;S.xp=0;S.box={};save();push();menu()}};
@@ -577,6 +578,118 @@ function adminEdit(id){
  if($('#dl'))$('#dl').onclick=async()=>{if(!confirm(r.custom?'Delete this question for everyone?':'Restore the original question?'))return;
   try{await api('/admin/q/delete',{method:'POST',headers:ah(),body:JSON.stringify({id})});await loadQs();toast('Done');adminList()}catch(e){$('#er').textContent=String(e)}};
 }
+
+/* ===== v8: Phas Checker + Fun Facts ===== */
+document.head.insertAdjacentHTML('beforeend','<style>.ck{display:grid;grid-template-columns:5fr 6fr;gap:12px;margin-top:12px}@media(max-width:720px){.ck{grid-template-columns:1fr}}.ckh{font-style:italic;color:var(--dim);margin-bottom:8px}.ev{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px}.ev small{color:var(--dim);display:block;font-size:.78rem}.box{width:22px;height:22px;border:2px solid var(--dim);border-radius:4px;flex:none;display:grid;place-items:center;font-weight:700;line-height:1}.box.f{border-color:var(--ok);color:var(--ok)}.box.a{border-color:var(--bad);color:var(--bad)}.gg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gi{background:none;border:2px solid transparent;border-radius:50%/45%;padding:8px 2px;font-family:"Segoe Print","Bradley Hand",cursive;font-size:1rem;color:var(--tx)}.gi.x{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--bad);opacity:.45}.gi.sel,.gi.x.sel{border-color:var(--ac);opacity:1}.gi.sel.bad{border:2px dashed var(--bad)}.tr{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:20;padding:12px}.modal .card{max-width:520px;width:100%;max-height:85vh;overflow:auto}.bn{margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}.bn.w{border-color:var(--bad)}.bn.g{border-color:var(--ok)}.ff{text-align:center;padding:34px 16px}.ff .t{font-size:1.45rem}.ff .r{font-size:1.65rem;color:var(--ac);margin-top:8px}details summary{cursor:pointer;margin:10px 0 4px}</style>');
+const DN={Twins:'The Twins',Mimic:'The Mimic'},dn=g=>DN[g]||g;
+const GL=Object.keys(G).sort((a,b)=>dn(a).localeCompare(dn(b)));
+const EVL=[['E','EMF Level 5','Get a level 5 reading on the EMF Reader'],['D','D.O.T.S. Projector','Witness a ghostly disturbance within D.O.T.S. Projector lights'],['U','Ultraviolet','Uncover finger, hand, or footprints with the UV Light'],['F','Freezing Temperatures','Get a reading below 0°C / 32°F on a Thermometer'],['O','Ghost Orb','See floating orbs on video (through Video Camera, Video Feed, or Head Gear)'],['W','Ghost Writing',"Have a ghost write in a Ghost Writing Book that's been placed down"],['S','Spirit Box','Hear a reply on a Spirit Box after asking the ghost a question']];
+const evn=k=>EVL.find(e=>e[0]===k)[1];
+const TESTS=[
+{id:'gender',grp:'q',q:'Is it a girl or a boy?',o:[['g','Girl'],['b','Boy']],out:{b:['Dayan','Banshee']},why:{b:'Dayan and Banshee = Girl only'}},
+{id:'salt',grp:'q',q:'Did it walk through salt?',out:{y:['Wraith']},why:'Walks through salt = Not Wraith'},
+{id:'bon',grp:'q',q:'Did it turn the breaker ON?',out:{y:['Hantu']},why:'Turns breaker on = Not Hantu'},
+{id:'boff',grp:'q',q:'Did it turn the breaker OFF?',out:{y:['Deogen']},why:'Turns breaker off = Not Deogen'},
+{id:'lite',grp:'q',q:'Did it turn a light ON?',out:{y:['Mare']},why:'Turns on light source = Not Mare'},
+{id:'photo',grp:'q',q:'Was it visible in a photo or video?',out:{y:['Phantom']},why:'Visible in photos or videos = Not Phantom'},
+{id:'cru',grp:'q',q:'Did a crucifix burn inside its room?',out:{y:['Shade']},why:'Burns crucifix inside room = Not Shade'},
+{id:'lgt',grp:'q',q:'Did it blow out a lighter within 20 seconds?',only:{y:'Onryo'},why:'Lighter blown out within 20 seconds = Onryo'},
+{id:'door',grp:'e',q:'Partial door open / door touch',out:{y:['Yurei']},why:'Partial door touch = Not Yurei'},
+{id:'salt2',grp:'e',q:'Salt touched outside its room',out:{y:['Yurei']},why:'Touching salt outside its room = Not Yurei'},
+{id:'hide',grp:'e',q:'Killed a player in a hiding spot',out:{y:['Aswang']},why:'Kills in hiding spot = Not Aswang'},
+{id:'surv',grp:'e',q:'A player hid and survived a hunt',out:{y:['Deogen']},why:'Hide and survive = Not Deogen'},
+{id:'room',grp:'e',q:'It changed rooms',out:{y:['Goryo']},why:'Changes rooms = Not Goryo'},
+{id:'mist',grp:'e',q:'Ghost mist formed',out:{y:['Kormos','Oni']},why:'Ghost mist forms = Not Kormos or Oni'},
+{id:'car',grp:'e',q:'It interacted with a car or dirty water',out:{y:['Poltergeist']},why:'Poltergeist = Cannot interact with cars or dirty water'}];
+const P={Aswang:'Cruel, but cannot finish a kill in a hiding spot | Hide in a locker: its hunt just ends',Banshee:'Fixates on one victim | Use the parabolic mic for its scream; on D.O.T.S. it moves towards the player',Dayan:'Reacts to movement, female only | Stand still, then move near it, and compare its speed',Deildegast:'Throws things and wears itself out | Watch its hunt speed fall as it throws objects',Demon:'Aggressive and relentless | Smudge it: it can hunt again after only 60 s',Deogen:'Always knows where you are | Hide and see if it still finds you; fast far away, slow up close',Gallu:'Moody, cycles through states | Look for Calm, Enraged and Weakened phases about every 2 minutes',Goryo:'Stays in its favourite room, camera-shy | Put a camera on D.O.T.S. and leave the room',Hantu:'Loves the cold | Breaker off for speed and visible breath; breaker on keeps it slow',Jinn:'Territorial and electric | Compare its speed with the breaker on and off',Kormos:'Blind, hunts by sound | Stand still and silent, then sprint nearby, and compare',Mare:'Hates the light | Turn lights on: it switches them off and never turns them on',Moroi:'Curses players and speeds up as sanity falls | Check its speed at low sanity and watch for curses',Myling:'Quiet and sneaky | Listen: its footsteps are only audible from about 12 m',Obake:'Shapeshifter | Look for 6-finger prints and a changing model',Obambo:'Moody: swaps between calm and aggressive | Time the behaviour swap every 2 minutes',Oni:'Active and very visible | Count full manifestations; it does not throw like a Poltergeist',Onryo:'Fears fire | Blow out candles: a hunt follows the third flame',Phantom:'Elusive | Photograph it and watch it vanish',Poltergeist:'Loves throwing | Pile objects up and watch them fly; it cannot use cars or dirty water',Raiju:'Electric | Check its speed near active electronics; it flickers them from 15 m',Revenant:'Slow until it spots you | Break line of sight and watch its speed drop to 1.0 m/s',Shade:'Shy | Stay in its room: it will not hunt; it hunts late, at 35%',Spirit:'Plain, no special tricks | Smudge it and see if it stays calm for 180 s',Thaye:'Ages over time | Ask its age on an Ouija; its speed falls from 2.75 to 1.0 m/s',Mimic:'Copycat | Fake Ghost Orbs always appear as a 4th evidence',Twins:'Two ghosts in one | Look for interactions in two places at once and two hunt speeds',Wraith:'Floats and teleports | Lay a salt line: it never steps in it; EMF 2 at its teleport origin',Yokai:'Hates noise | Talk near it to raise its hunt threshold; it hears little from afar',Yurei:'Dramatic and draining | Smudge in its room to trap it; look for fully shut doors'};
+let CK={ev:{},t:{},man:[],sel:null,panel:null,tab:'Tells',one:null,open:false};
+try{Object.assign(CK,JSON.parse(localStorage.getItem('gd_ck')||'{}'))}catch(e){}
+const ckWhy=(t,a)=>typeof t.why==='string'?t.why:t.why[a];
+function ckStatus(){
+ const r={};GL.forEach(g=>r[g]=[]);
+ const fnd=Object.keys(CK.ev).filter(k=>CK.ev[k]===1),abs=Object.keys(CK.ev).filter(k=>CK.ev[k]===2);
+ GL.forEach(g=>{const set=g==='Mimic'?'SUFO':G[g];
+  fnd.forEach(k=>{if(!set.includes(k))r[g].push(`Does not give ${evn(k)}`)});
+  abs.forEach(k=>{if(set.includes(k))r[g].push(`Always gives ${evn(k)}`)})});
+ TESTS.forEach(t=>{const a=CK.t[t.id];if(!a)return;
+  (t.out&&t.out[a]||[]).forEach(g=>r[g].push(ckWhy(t,a)));
+  if(t.only&&t.only[a])GL.forEach(g=>{if(g!==t.only[a])r[g].push(ckWhy(t,a))})});
+ return r}
+function phasChecker(){
+ const st=ckStatus(),isX=g=>st[g].length>0||CK.man.includes(g),left=GL.filter(g=>!isX(g));
+ if(left.length===1&&CK.one!==left[0]){CK.one=left[0];CK.sel=left[0]}else if(left.length!==1)CK.one=null;
+ const conf=CK.sel&&st[CK.sel].length>0,fc=Object.keys(CK.ev).filter(k=>CK.ev[k]===1).length;
+ let bn='';
+ if(conf)bn=`<div class="bn w">⚠ <b>${dn(CK.sel)}</b> conflicts with your answers: ${st[CK.sel].join('; ')}. <button class="go" id="fix" style="margin:6px 0 0">Fix</button> <span class="sm">or change the answer below</span></div>`;
+ else if(left.length===1)bn=`<div class="bn g">✅ Only <b>${dn(left[0])}</b> is left. <button class="go" id="why1" style="margin:6px 0 0">Why?</button></div>`;
+ else if(!left.length)bn='<div class="bn w">No ghost fits everything. Check your answers and evidence below.</div>';
+ const evH=EVL.map(([k,n,d])=>{const c=CK.ev[k]||0;return`<button class="ev" data-ev="${k}"><span class="box ${c===1?'f':c===2?'a':''}">${c===1?'✓':c===2?'✕':''}</span><span><b>${n}</b><small>${d}${c===2?' · marked NOT found':''}</small></span></button>`}).join('');
+ const row=t=>{const a=CK.t[t.id],o=t.o||[['y','Yes'],['n','No']];return`<div class="tr"><span>${t.q}</span><span>${o.map(x=>`<button class="chip ${a===x[0]?'c3':''}" data-t="${t.id}" data-a="${x[0]}">${x[1]}</button>`).join(' ')}</span></div>${a&&((t.out&&t.out[a])||(t.only&&t.only[a]))?`<div class="sm">→ ${ckWhy(t,a)}</div>`:''}`};
+ const gh=GL.map(g=>`<button class="gi ${isX(g)?'x':''} ${CK.sel===g?'sel':''} ${conf&&CK.sel===g?'bad':''}" data-g="${g}">${dn(g)}</button>`).join('');
+ let pn='';
+ if(CK.panel){const g=CK.panel,tl=T.find(x=>x[0]===g)||[g,'No tells recorded.',''],pp=(P[g]||' | ').split(' | '),tabs=['Tells','Evidence','Personality','Test'];
+  const body=CK.tab==='Tells'?`<p><b>${tl[1]}</b></p><p class="sm">${tl[2]}</p>`:CK.tab==='Evidence'?`<p>${[...G[g]].map(k=>'• '+evn(k)).join('<br>')}</p>${g==='Mimic'?'<p class="sm">Plus fake Ghost Orbs as a 4th evidence.</p>':''}`:CK.tab==='Personality'?`<p>${pp[0]}</p>`:`<p>${pp[1]||''}</p>`;
+  pn=`<div class="modal" id="mod"><div class="card"><div class="top"><b style="font-size:1.2rem">Why ${dn(g)}?</b><button class="ghost" id="mx">✕ Close</button></div><div class="chips" style="margin:10px 0">${tabs.map(t=>`<button class="chip ${CK.tab===t?'c3':''}" data-tab="${t}">${t}</button>`).join('')}</div>${body}${st[g].length?`<div class="bn w">Ruled out by: ${st[g].join('; ')}</div>`:''}<button class="ghost" id="man">${CK.man.includes(g)?'↩ Restore this ghost':'✖ Cross out this ghost myself'}</button></div></div>`}
+ app.innerHTML=header()+`<div class="card ckbar"><div><b>🧰 Phas Checker</b><div class="sm">${left.length} of ${GL.length} ghosts left · tap evidence once for found, twice for not found</div></div><button class="rst ckrst">🔄 Reset checker</button></div>${bn}`+
+ `<div class="ck"><div class="card"><div class="ckh">Evidence ${fc?'<span class="sm">('+fc+'/4 found)</span>':''}</div>${evH}</div><div class="card"><div class="ckh">Using the evidence we've found, we believe the ghost is a</div><div class="gg">${gh}</div><div class="sm" style="margin-top:8px">Tap a ghost to circle it and see why. Crossed-out ghosts can still be circled.</div></div></div>`+
+ `<div class="card" style="margin-top:12px"><b>Quick tests</b> <span class="sm">(tap an answer again to clear it)</span>${TESTS.filter(t=>t.grp==='q').map(row).join('')}<details id="evd" ${CK.open?'open':''}><summary><b>Specific events</b></summary>${TESTS.filter(t=>t.grp==='e').map(row).join('')}</details></div><div class="row"><button class="rst ckrst">🔄 Reset checker (start a new game)</button></div>${pn}`;
+ localStorage.setItem('gd_ck',JSON.stringify(CK));
+ app.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{const k=b.dataset.ev,n=((CK.ev[k]||0)+1)%3;if(n===1&&fc>=4){toast('Up to 4 evidence (Mimic)');return}n?CK.ev[k]=n:delete CK.ev[k];phasChecker()});
+ app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const i=b.dataset.t;CK.t[i]===b.dataset.a?delete CK.t[i]:CK.t[i]=b.dataset.a;phasChecker()});
+ app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g;if(CK.sel===g){CK.sel=null;CK.panel=null}else{CK.sel=g;CK.panel=g;CK.tab='Tells'}phasChecker()});
+ app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{CK.tab=b.dataset.tab;phasChecker()});
+ const q=s=>document.querySelector(s);
+ if(q('#fix'))q('#fix').onclick=()=>{CK.sel=null;CK.panel=null;phasChecker()};
+ if(q('#why1'))q('#why1').onclick=()=>{CK.panel=left[0];CK.tab='Tells';phasChecker()};
+ if(q('#mx'))q('#mx').onclick=()=>{CK.panel=null;phasChecker()};
+ if(q('#mod'))q('#mod').onclick=e=>{if(e.target.id==='mod'){CK.panel=null;phasChecker()}};
+ if(q('#man'))q('#man').onclick=()=>{const g=CK.panel,i=CK.man.indexOf(g);i>=0?CK.man.splice(i,1):CK.man.push(g);phasChecker()};
+ if(q('#evd'))q('#evd').ontoggle=e=>{CK.open=e.target.open;localStorage.setItem('gd_ck',JSON.stringify(CK))};
+}
+
+/* Fun Facts */
+const FACTS=['Partial door touch = Not Yurei','Touching salt outside its room = Not Yurei','Dayan and Banshee = Girl only','Kills in hiding spot = Not Aswang','Hide and survive = Not Deogen','Changes rooms = Not Goryo','Turns breaker on = Not Hantu','Turns breaker off = Not Deogen','Ghost mist forms = Not Kormos or Oni','Turns on light source = Not Mare','Visible in photos or videos = Not Phantom','Burns crucifix inside room = Not Shade','Walks through salt = Not Wraith','Lighter blown out within 20 seconds = Onryo','Poltergeist = Cannot interact with cars or dirty water','Obake = Chance to miss a footstep','Banshee on D.O.T.S. = Moves towards player',
+'Hunts at any sanity = Demon','Will not hunt with a player in its room = Shade','Hunts again only 60 seconds after smudge = Demon','No hunt for 180 seconds after smudge = Spirit','Smudge blinds it for 7.5 seconds = Moroi','Hunt speeds of 1.5 and 1.9 m/s = The Twins','Speeds up near active electronics = Raiju','Faster with the breaker on and line of sight = Jinn','Faster in cold rooms = Hantu','1.0 m/s unseen, 3.0 m/s with line of sight = Revenant','Never turns lights on = Mare','Hears you only within about 2.5 m = Yokai','Footsteps audible only about 12 m = Myling','Six-finger UV prints = Obake','Always shows fake Ghost Orbs = The Mimic','D.O.T.S. only on camera with nobody in the room = Goryo','Swaps Aggressive and Calm every 2 minutes = Obambo','Starts at 3.0 m/s and slows with every throw = Deildegast','Ages and slows down over time = Thaye','Gets faster as sanity drops = Moroi','Ignores you if you stand still and stay silent = Kormos','Faster when you move near it = Dayan','Slams the exit door fully shut = Yurei','Hunts after three flames are blown out = Onryo','Interacts from two places at once = The Twins','Always knows where you are = Deogen','Targets one player only = Banshee','Throws many objects at once = Poltergeist','Fully manifests twice as often = Oni',
+'Tier I Crucifix = 1 use, 3 m range','Tier II Crucifix = 2 uses, 4 m range','Tier III Crucifix = 2 uses, 5 m range, blocks one cursed hunt','Crucifix vs a Demon = +2 m range','Tier I Salt = 2 uses','Tier II and III Salt = 3 uses','Tier III Salt = Slows ghosts that cross it in a hunt','Tier I incense = 3 m range, blinds for 5 seconds','Tier III Firelight = Burns endlessly, never used up','Tier III Sanity Medication = Adds a sprint boost',
+'Hantu forced evidence = Freezing Temps','Goryo forced evidence = D.O.T.S.','Obake forced evidence = UV Fingerprints','Deogen and Moroi forced evidence = Spirit Box'];
+let FF={o:FACTS.map((_,i)=>i),i:0,ask:localStorage.getItem('gd_ffask')==='1',ph:'read',cur:null,n:0};
+const ffKind=x=>x.startsWith('Not ')?'n':[...NAMES,'The Twins','The Mimic'].includes(x)?'g':'o';
+function ffQ(f){const k=ffKind(f[1]),all=[...new Set(FACTS.map(x=>x.split(' = ')[1]))].filter(x=>x!==f[1]);let pool=all.filter(x=>ffKind(x)===k);if(pool.length<3)pool=all;
+ return{q:k==='g'?`Which ghost? <b>${f[0]}</b>`:`What does <b>${f[0]}</b> tell you?`,o:sh([f[1],...pick(3,pool)]),a:f[1]}}
+function factsView(){FF.ph='read';ffRender()}
+function ffRender(){
+ const f=FACTS[FF.o[FF.i]].split(' = '),n=FF.o.length;let body;
+ const ctl=FF.quiz?`<div class="card"><b>❓ Fact Quiz</b> <span class="sm">· read each fact, then answer a question about it · 8 XP per correct answer</span></div>`:`<div class="row"><button class="ghost" id="fa">❓ Ask me: ${FF.ask?'ON (earn XP)':'OFF (no points)'}</button><button class="ghost" id="fs">🔀 Shuffle</button></div>`;
+ if(FF.ph==='read')body=`<div class="card ff"><div class="sm">Fact ${FF.i+1} of ${n}</div><div class="t">${f[0]}</div><div class="sm" style="margin:6px 0">=</div><div class="r">${f[1]}</div></div><div class="row"><button class="ghost" id="fp">◀ Back</button><button class="go" id="fn" style="margin:0">${FF.ask?'Test me ▶':'Next ▶'}</button></div>`;
+ else{const c=FF.cur;body=`<div class="card"><div class="tag">Ask me · fact ${FF.i+1} of ${n}</div><div class="q">${c.q}</div>${c.o.map((o,i)=>`<button class="opt" data-fa="${i}">${o}</button>`).join('')}<div id="ffb"></div></div>`}
+ app.innerHTML=header()+ctl+body;
+ const q=s=>document.querySelector(s);
+ if(q('#fa'))q('#fa').onclick=()=>{FF.ask=!FF.ask;localStorage.setItem('gd_ffask',FF.ask?'1':'0');FF.ph='read';ffRender()};
+ if(q('#fs'))q('#fs').onclick=()=>{FF.o=sh(FF.o);FF.i=0;FF.ph='read';ffRender()};
+ if(FF.ph==='read'){
+  q('#fp').onclick=()=>{FF.i=(FF.i-1+n)%n;ffRender()};
+  q('#fn').onclick=()=>{if(FF.ask){FF.cur=ffQ(f);FF.ph='ask'}else FF.i=(FF.i+1)%n;ffRender()};
+ }else app.querySelectorAll('[data-fa]').forEach(b=>b.onclick=()=>{
+  const c=FF.cur,ok=c.o[+b.dataset.fa]===c.a;
+  app.querySelectorAll('.opt').forEach((x,j)=>{x.disabled=true;if(c.o[j]===c.a)x.classList.add('ok');else if(x===b)x.classList.add('no')});
+  if(ok){S.xp+=8;S.n=(S.n||0)+1;chk();save();push()}
+  q('#ffb').innerHTML=`<div class="ex"><b>${ok?'Correct! +8 XP':'Not quite.'}</b> ${f[0]} = ${f[1]}</div><button class="go" id="fc">Continue</button>`;
+  q('#fc').onclick=()=>{FF.i=(FF.i+1)%n;FF.ph='read';ffRender()};
+ });
+}
+
+/* ===== v9: reliable Phas Checker reset + Fact Quiz challenge ===== */
+document.head.insertAdjacentHTML('beforeend','<style>.ckbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.rst{background:var(--bad);color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:700;font-size:1rem;cursor:pointer}.rst.arm{background:#ff2d44;box-shadow:0 0 0 3px #ff2d4455;animation:pl .6s infinite alternate}@keyframes pl{to{transform:scale(1.04)}}</style>');
+let ckArm=0;
+app.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('.ckrst');if(!b)return;
+ if(Date.now()-ckArm<4000){ckArm=0;CK={ev:{},t:{},man:[],sel:null,panel:null,tab:'Tells',one:null,open:CK.open};try{localStorage.removeItem('gd_ck')}catch(x){}phasChecker();toast('Checker cleared. Good luck!');return}
+ ckArm=Date.now();
+ app.querySelectorAll('.ckrst').forEach(x=>{x.textContent='⚠ Tap again to confirm reset';x.classList.add('arm')});
+ setTimeout(()=>{if(ckArm&&Date.now()-ckArm>=3900){ckArm=0;app.querySelectorAll('.ckrst').forEach((x,i)=>{x.textContent=i?'🔄 Reset checker (start a new game)':'🔄 Reset checker';x.classList.remove('arm')})}},4000);
+});
+function factsView(){FF.quiz=false;FF.ask=localStorage.getItem('gd_ffask')==='1';FF.ph='read';FF.i=0;ffRender()}
+function factQuiz(){FF.quiz=true;FF.ask=true;FF.o=sh(FACTS.map((_,i)=>i));FF.i=0;FF.ph='read';ffRender()}
 
 menu();
 </script></body></html>
