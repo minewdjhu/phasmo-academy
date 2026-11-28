@@ -65,7 +65,7 @@ const T=[
 ['Mimic','Always shows fake Ghost Orbs and copies other ghosts\' abilities for a while','Orbs + two other clues: check for a 4th.']];
 // [question, correct, [wrongs], explanation]
 const F=[
-['How long does a normal smudge blind a ghost?','5 seconds',['2 seconds','7.5 seconds','10 seconds'],'7.5 s is Moroi\'s special value.'],
+['How long does Tier I incense (smudge stick) blind a ghost during a hunt?','5 seconds',['2 seconds','7.5 seconds','10 seconds'],'Incense is the new name for smudge sticks. Moroi is the special case.'],
 ['After a smudge in its room, how long before a Spirit can hunt again?','180 seconds',['60 seconds','90 seconds','120 seconds'],'Double the normal 90 s.'],
 ['After a smudge, how long until a Demon can hunt again?','60 seconds',['90 seconds','120 seconds','180 seconds'],'Faster than the standard 90 s.'],
 ['Default hunt sanity threshold?','50%',['30%','40%','65%'],'Many ghosts shift it up or down.'],
@@ -80,7 +80,7 @@ const F=[
 ['Hantu\'s top speed in a freezing room?','~2.7 m/s',['~1.7 m/s','~2.0 m/s','~3.3 m/s'],'Breaker off = cold = fast.'],
 ['Moroi\'s top speed at near-zero sanity?','~3.7 m/s',['~2.5 m/s','~3.0 m/s','~4.5 m/s'],'Gets faster as sanity falls.'],
 ['Raiju flickers electronics from how far?','15 m',['5 m','10 m','20 m'],'Most ghosts do 10 m.'],
-['Crucifix range vs. Banshee?','5 m',['2 m','3 m','10 m'],'3 m for most ghosts.'],
+['What is the range of a Tier II Crucifix?','4 m',['2 m','3 m','10 m'],'Tier I 3 m, Tier II 4 m, Tier III 5 m (plus 2 m against a Demon).'],
 ['Myling footsteps are only audible up to about…','12 m',['3 m','6 m','25 m'],'Hard to hear coming.'],
 ['Which evidence is ALWAYS present for a Mimic regardless of difficulty?','Ghost Orbs',['Freezing Temps','Spirit Box','D.O.T.S.'],'It\'s a fake extra clue.'],
 ['Max evidence a ghost shows on Nightmare?','2',['0','1','3'],'Insanity = 1, 0-evidence = none.'],
@@ -191,6 +191,7 @@ menu();
 /* Phasmo Academy extras: accounts + sync, prestige, daily challenge, leaderboard, 6th category.
    Set API to your server (e.g. 'https://phasmo.example.com/api'). Leave '' to play offline. */
 const DEFAULT_API='';
+let ISADMIN=false;
 const ADMIN=location.hash==='#admin'||localStorage.getItem('gd_admin')==='1';
 if(location.hash==='#admin')localStorage.setItem('gd_admin','1');
 let API=(localStorage.getItem('gd_api')||DEFAULT_API).replace(/\/+$/,'');
@@ -206,16 +207,16 @@ document.head.insertAdjacentHTML('beforeend','<style>.in{display:block;width:100
 ['What do you use to test for Wraith?','Salt',['Candles','Pills','Crucifix'],'Wraith refuses to step in salt.'],
 ['What do you use to test for Onryo?','Candles / lighter',['Salt','Parabolic mic','Ouija board'],'3 blown flames = hunt.'],
 ['Where do you use UV light for prints?','Doors, light switches, windows',['The ceiling','The van floor only','Inside the fuse box'],'Ghosts leave prints on things they touch.'],
-['What does a crucifix do?','Stops hunts starting within its range',['Heals sanity','Reveals the ghost','Freezes the ghost'],'~3 m normally, 5 m vs. Banshee.'],
-['What restores sanity?','Sanity Pills',['Smudge Stick','Salt','Photo camera'],'Carry spares on hard difficulties.'],
-['What do you need to light a smudge stick?','A lighter',['A flashlight','An EMF reader','Salt'],'Smudge sticks must be lit before use.'],
+['What does a Crucifix do?','Stops hunts starting within its range',['Heals sanity','Reveals the ghost','Freezes the ghost'],'Range grows by tier: 3 m, 4 m, 5 m (plus 2 m against a Demon).'],
+['What restores sanity?','Sanity Medication',['Incense','Salt','Photo Camera'],'Higher tiers work faster, and Tier III adds a sprint boost.'],
+['What do you need to light incense (smudge sticks)?','A lighter or igniter',['A flashlight','An EMF reader','Salt'],'Incense has to be lit before it works.'],
 ['Best Spirit Box conditions?','Lights off, in the ghost room',['Lights on, in the van','In a hallway','Outside'],'Ask short questions and wait.']
 ].forEach(([q,a,w,ex],i)=>Q.push({id:'g'+i,m:'gear',f:()=>({q,o:sh([a,...w]),a,ex})}));
 MODES.gear=['Gear & Strategy','Tools, tests, setups'];
 Object.defineProperty(MODES,'daily',{value:['Daily Challenge',''],enumerable:false});
 
 /* online */
-const api=async(p,o={})=>{if(!API)throw'No server configured';const r=await fetch(API+p,{...o,headers:{'Content-Type':'application/json',...(A?{Authorization:'Bearer '+A.t}:{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw j.error||'Error';return j};
+const api=async(p,o={})=>{if(!API)throw'No server configured';const r=await fetch(API+p,{...o,headers:{'Content-Type':'application/json',...(A?{Authorization:'Bearer '+A.t}:{}),...(o.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw j.error||'Error';return j};
 let pt;const push=()=>{if(!A)return;clearTimeout(pt);pt=setTimeout(()=>api('/me',{method:'PUT',body:JSON.stringify({data:S})}).catch(()=>{}),1500)};
 function loginView(msg=''){
  app.innerHTML=header()+`<div class="card"><b>Log in / Create account</b><p style="color:var(--dim)">Username + 6-digit PIN. Progress syncs across devices.</p><input class="in" id="un" placeholder="username" maxlength="16"><input class="in" id="pw" placeholder="6-digit PIN" inputmode="numeric" maxlength="6" type="password"><div style="color:var(--bad)">${msg}</div><button class="go" id="li">Log in</button> <button class="ghost" id="ca">Create account</button> <button class="ghost" id="bk">Back</button></div>`;
@@ -323,7 +324,7 @@ menu=function(){clr();_menu3();const g=$('.grid');
  g.append(g.querySelector('[data-m=miss]'));
  $('#tbm').onclick=()=>special('tb');$('#nmm').onclick=()=>special('nm');
  $('#reset').parentElement.insertAdjacentHTML('beforebegin',`<p style="text-align:center"><button class="ghost" id="hnt">💡 Hints: ${S.hints?'ON':'OFF'}</button> <button class="ghost" id="bdg">🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</button></p>`);
- $('#hnt').onclick=()=>{S.hints=!S.hints;save();push();menu()};$('#bdg').onclick=badges;
+ $('#hnt').onclick=()=>{S.hints=!S.hints;save();push();menu()};$('#bdg').onclick=badges;if($('#adm'))$('#adm').onclick=adminView;
 };
 
 /* ===== v4: General Knowledge, difficulty tiers, per-question hints ===== */
@@ -336,9 +337,9 @@ const GEN=[
 ['How many different evidence types are there?','7',['5','6','9'],'EMF 5, Freezing, UV, Orbs, Writing, Spirit Box, D.O.T.S.','Count the icons in your journal.'],
 ['Which of these is a cursed possession?','Haunted Mirror',['Parabolic Microphone','Sanity Pills','Tripod'],'Others: Ouija Board, Music Box, Tarot Cards, Summoning Circle, Monkey Paw, Voodoo Doll.','Gazing into it carries a price.'],
 ['How many cards are in the Tarot deck?','10',['5','7','13'],'Ten cards, each with its own effect.','More than a hand, fewer than a dozen.'],
-['How many uses does a Crucifix have?','2',['1','3','5'],'It burns up after two uses.','A pair.'],
-['How many uses does a salt shaker have?','3',['1','2','5'],'Three uses before it is empty.','More than a pair, fewer than a handful.'],
-['How much sanity do Sanity Pills restore?','40%',['10%','25%','75%'],'Pills restore 40%.','More than a quarter, less than half.'],
+['How many uses does a Tier I Crucifix have?','1',['2','3','4'],'Tier I has 1 use. Tiers II and III have 2.','The lowest tier is a one-shot.'],
+['How many uses does a Tier I Salt have?','2',['1','3','4'],'Tier I has 2 uses. Tiers II and III have 3.','Tiers II and III have one more than this.'],
+['What extra does Tier III Sanity Medication give besides restoring sanity?','A sprint boost',['Night vision','Ghost detection','Extra hiding time'],'Tier III is an adrenaline shot that also boosts your sprint. The amount restored depends on difficulty.','Think adrenaline.'],
 ['Which of these is a real map?','Sunny Meadows',['Hill House','Camp Crystal Lake','Raccoon General'],'A large mental institution map.','It is a big institution for the mentally unwell.'],
 ['Which map is a school?','Brownstone High School',['Sunny Meadows','Point Hope','Camp Woodwind'],'Lockers, classrooms and a gym.','Expect lockers and classrooms.'],
 ['Which map is a lighthouse?','Point Hope',['Edgefield','Bleasdale','Grafton'],'Point Hope Lighthouse.','It stands on a coastline.'],
@@ -361,7 +362,7 @@ const _ans3=answer;
 answer=function(i){const q=R&&R.cur&&R.cur.q,x=S.xp;_ans3(i);const g=S.xp-x;if(g>0&&q)S.xp=x+Math.round(g*(.8+.2*q.lv))};
 
 /* hints written for each question (no answers given away) */
-const HF=['Under 10 seconds, and one ghost type stretches it.','This is the longest smudge cooldown of any ghost.','This is the shortest smudge cooldown, below the standard 90 s.','It is the baseline most ghosts shift up or down.','The name suggests it follows no rules and shows no mercy.','A shy ghost: it hunts later than default, so a lower number.','It starts high, then drops as it ages.','Darkness makes it bolder, so higher than default.','Noise near it raises this far above 50%.','Sprinting pushes it above default, but less than Yokai\'s talking trigger.','Movement near it only raises it slightly above 50%.','The top of the normal speed range once it sees you.','Fast, but a little under Revenant\'s fastest.','This is the fastest speed in the game, at low sanity.','Larger than the usual 10 m interference range.','A little larger than the usual 3 m.','Its footsteps are quiet, so the range is well under 25 m.','Fake evidence; a round light.','Fewer than the usual 3, but more than Insanity\'s 1.','Think of its signature trait: cold.','Think of what only a camera can show.','Its odd fingerprints give it away.','It is the evidence that needs you to talk to the ghost.','Water freezes at this number.','It sits between interaction and manifestation.','This is the slowest speed of any ghost here.','It switches state on a timer measured in minutes.','A number small enough to count on one hand.','Its trait involves talking and a very short hearing range.'];
+const HF=['Under 10 seconds, and one ghost type stretches it.','This is the longest smudge cooldown of any ghost.','This is the shortest smudge cooldown, below the standard 90 s.','It is the baseline most ghosts shift up or down.','The name suggests it follows no rules and shows no mercy.','A shy ghost: it hunts later than default, so a lower number.','It starts high, then drops as it ages.','Darkness makes it bolder, so higher than default.','Noise near it raises this far above 50%.','Sprinting pushes it above default, but less than Yokai\'s talking trigger.','Movement near it only raises it slightly above 50%.','The top of the normal speed range once it sees you.','Fast, but a little under Revenant\'s fastest.','This is the fastest speed in the game, at low sanity.','Larger than the usual 10 m interference range.','One metre more than a Tier I Crucifix.','Its footsteps are quiet, so the range is well under 25 m.','Fake evidence; a round light.','Fewer than the usual 3, but more than Insanity\'s 1.','Think of its signature trait: cold.','Think of what only a camera can show.','Its odd fingerprints give it away.','It is the evidence that needs you to talk to the ghost.','Water freezes at this number.','It sits between interaction and manifestation.','This is the slowest speed of any ghost here.','It switches state on a timer measured in minutes.','A number small enough to count on one hand.','Its trait involves talking and a very short hearing range.'];
 const HM=['Think about what the name "Mimic" implies about its evidence.','Her name suggests a lone target.','A thermometer reading is the proof, not what you see.','Shyness is its whole concept.','Its one weakness is in the name of this item.','Spirit has the longest smudge cooldown.','Count the blow-outs, not the number of candles.','Forced evidence means it must appear.','Plural name, plural speeds.','It is the most aggressive hunter.','Remember which sense Kormos lacks.','Mare prefers darkness.','Think of the opposite: sanity loss feeds it.','Age wears it down.','A scream sound, but not every time.','It loves the cold.','Its boost needs a power source.','A photo does something unusual to it.'];
 const HG=['It is a dish-shaped microphone.','It needs a recording device when you are away.','It needs a surface the ghost can reach.','A common kitchen mineral laid in a line.','Something with a flame.','Look where hands touch most.','It prevents a hunt from starting rather than ending one.','A small consumable you swallow.','Something that makes a small flame.','Ghosts respond more readily in dim light when close.'];
 const cnt=c=>Object.values(G).filter(v=>v.includes(c)).length;
@@ -404,7 +405,7 @@ menu=function(){
  app.innerHTML=header()+
  `<div class="card"><b>Mastery: ${tot}/${Q.length}</b> <span style="color:var(--dim)">(mastered = 3 right in a row)</span><div class="bar"><i style="width:${tot/Q.length*100}%"></i></div></div>`+
  `<div class="sec">Difficulty</div><div class="card"><div class="chips">${D5.map(([k,n])=>`<button class="chip ${L===k?'c3':''}" data-d="${k}">${n} · ${k==='ins'?Q.length:Q.filter(q=>q.lv==k).length}</button>`).join('')}</div><div style="color:var(--dim);font-size:.82rem;margin-top:8px">Insane = every question. Harder tiers pay more XP.</div></div>`+
- `<div class="row"><button class="ghost" id="hnt">💡 Hints: ${S.hints?'ON':'OFF'}</button><button class="ghost" id="bdg">🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</button>${ADMIN?`<button class="ghost" id="srv">⚙ Server: ${API?'set':'not set'}</button>`:''}</div>`+
+ `<div class="row"><button class="ghost" id="hnt">💡 Hints: ${S.hints?'ON':'OFF'}</button><button class="ghost" id="bdg">🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</button>${ADMIN?`<button class="ghost" id="srv">⚙ Server: ${API?'set':'not set'}</button>`:''}${ISADMIN?'<button class="ghost" id="adm">🛠 Admin: questions</button>':''}</div>`+
  `<div class="sec">Study modes</div><div class="grid">${study}</div>`+
  `<div class="sec">Challenges</div><div class="grid">`+
  `<button class="mode hot" id="tbm"><b>⏱️ Timed Blitz</b><small>10 questions · 15s each · 1.5× XP</small></button>`+
@@ -418,7 +419,7 @@ menu=function(){
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dif=b.dataset.d;save();push();menu()});
  $('#tbm').onclick=()=>special('tb');$('#nmm').onclick=()=>special('nm');$('#dly').onclick=daily;$('#brd').onclick=board;
- $('#hnt').onclick=()=>{S.hints=!S.hints;save();push();menu()};$('#bdg').onclick=badges;
+ $('#hnt').onclick=()=>{S.hints=!S.hints;save();push();menu()};$('#bdg').onclick=badges;if($('#adm'))$('#adm').onclick=adminView;
  if($('#srv'))$('#srv').onclick=()=>{const u=prompt('Server URL ending in /api, e.g. https://phasmo.yourdomain.com/api\nLeave empty for offline mode:',API);if(u!==null){u.trim()?localStorage.setItem('gd_api',u.trim()):localStorage.removeItem('gd_api');location.reload()}};
  
  if($('#pre'))$('#pre').onclick=()=>{if(confirm('Prestige? XP and mastery reset. You keep your ⭐ and gain permanent bonuses.')){S.pr++;S.xp=0;S.box={};save();push();menu()}};
@@ -431,7 +432,7 @@ document.head.insertAdjacentHTML('beforeend','<style>.nav{display:flex;flex-wrap
 const ONL={ok:false};
 async function ping(){let ok=false;if(API){try{ok=(await fetch(API+'/ping',{cache:'no-store'})).ok}catch(e){}}ONL.ok=ok;const d=document.getElementById('dot');if(d)d.textContent=API?(ok?'🟢 Online':'🔴 Offline'):'⚪ No server'}
 function merge(m){if(m&&m.data&&m.data.xp!==undefined&&(m.data.n||0)>=(S.n||0)){S=Object.assign({box:{},xp:0,best:0,pr:0,ach:{}},m.data);S.ds=m.ds||0}S.ach=S.ach||{};save()}
-async function pull(){try{merge(await api('/me'));return true}catch(e){if(e==='Log in first'){A=null;localStorage.removeItem('gd_auth')}return false}}
+async function pull(){try{const m=await api('/me');ISADMIN=!!m.admin;merge(m);return true}catch(e){if(e==='Log in first'){A=null;localStorage.removeItem('gd_auth')}return false}}
 header=function(){const r=rank(),st='⭐'.repeat(Math.min(S.pr,5))+(S.pr>5?'×'+S.pr:'');
  return`<div class="top"><h1>PHASMO <span>ACADEMY</span></h1><div><span class="pill">${st} <b>${r.name}</b></span> <span class="pill">XP <b>${S.xp}</b></span> <span class="pill">Best streak <b>${S.best}</b></span></div></div><div class="bar"><i style="width:${r.pct}%"></i></div><div class="nav"><button class="ghost" data-nav="home">🏠 Home</button><button class="ghost" data-nav="lb">🏆 Leaderboard</button>${A?`<button class="ghost" data-nav="acct">👤 ${A.n}</button>`:'<button class="go" data-nav="login">🔑 Log in / Sign up</button>'}<span class="pill" id="dot">${API?(ONL.ok?'🟢 Online':'🔴 Offline'):'⚪ No server'}</span></div>`};
 app.addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;({home:menu,lb:board,login:()=>loginView(),acct:accountView})[b.dataset.nav]()});
@@ -459,7 +460,7 @@ function accountView(){
  if(!A)return loginView();
  app.innerHTML=header()+`<div class="card"><b style="font-size:1.2rem">👤 ${A.n}</b><div class="lb"><span>🎯</span><span>Correct answers</span><span></span><b>${S.n||0}</b></div><div class="lb"><span>⭐</span><span>Prestiges</span><span></span><b>${S.pr||0}</b></div><div class="lb"><span>🏅</span><span>Badges</span><span></span><b>${Object.keys(S.ach||{}).length}/${BD.length}</b></div><div class="lb"><span>🔥</span><span>Best streak</span><span></span><b>${S.best||0}</b></div><div class="lb"><span>📅</span><span>Daily streak</span><span></span><b>${S.ds||0}</b></div></div><div class="row"><button class="ghost" id="syn">🔄 Sync now</button><button class="ghost" id="lo">Log out</button></div>`;
  $('#syn').onclick=async()=>{const ok=await pull();push();toast(ok?'Synced!':'Could not reach server');accountView()};
- $('#lo').onclick=()=>{A=null;localStorage.removeItem('gd_auth');menu()};
+ $('#lo').onclick=()=>{A=null;ISADMIN=false;AK='';localStorage.removeItem('gd_auth');menu()};
 }
 board=async function(){
  app.innerHTML=header()+'<div class="card">Loading…</div>';
@@ -480,9 +481,102 @@ board=async function(){
 };
 (async()=>{
  if(!localStorage.getItem('gd_api')){try{const j=await(await fetch('server.json?t='+Date.now(),{cache:'no-store'})).json();if(j&&typeof j.api==='string')API=j.api.replace(/\/+$/,'')}catch(e){}}
- await ping();if(A&&ONL.ok){await pull();push()}
+ await ping();if(ONL.ok)await loadQs();if(A&&ONL.ok){await pull();push()}
  if(!R&&!document.querySelector('input'))menu();
  setInterval(ping,60000);
 })();
+/* ===== v7: tier-specific gear questions, question bank (server edits) and admin editor ===== */
+document.head.insertAdjacentHTML('beforeend','<style>.ar{display:grid;grid-template-columns:30px 46px 1fr auto;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);font-size:.88rem}textarea.in{min-height:70px;resize:vertical}</style>');
+// [question, correct, wrongs, explanation, hint, level]
+[['How many uses does a Tier II Crucifix have?','2',['1','3','4'],'Tier I has 1 use. Tiers II and III have 2.','Double the lowest tier.',2],
+['What extra power does a Tier III Crucifix have?','It can block one cursed hunt',['It has unlimited uses','It reveals the ghost room','It heals sanity'],'Tier III also reaches 5 m and has 2 uses.','Think about cursed items.',3],
+['What range does a Tier III Crucifix have?','5 m',['3 m','4 m','8 m'],'Ranges are 3 m, 4 m and 5 m by tier.','Larger than Tier II.',2],
+['Against a Demon, a Crucifix range increases by…','2 m',['1 m','5 m','Nothing'],'For example Tier II goes from 4 m to 6 m.','A small bump, but more than 1.',4],
+['What range does Tier I incense (smudge) have?','3 m',['1 m','5 m','10 m'],'Tier I incense: 3 m range, 5 seconds.','The same as a Tier I Crucifix.',3],
+['How many uses does a Tier II Salt have?','3',['1','2','5'],'Tier I has 2. Tiers II and III have 3.','One more than Tier I.',2],
+['What special effect does Tier III (blessed black) Salt have?','It slows ghosts crossing it during a hunt',['It blinds the ghost','It blocks the ghost completely','It restores sanity'],'It also keeps the 3 uses of Tier II.','It affects ghost speed.',3],
+['How many Crucifixes can you bring on one investigation?','2',['1','3','4'],'Salt allows up to 3 and Sanity Medication up to 4.','Fewer than the amount of salt you can bring.',2],
+['What does a Tier III Firelight do that lower tiers cannot?','Burns endlessly and is not used up',['Reveals ghosts','Blinds ghosts','Restores sanity'],'It is also waterproof.','Lower tiers run out.',3],
+['Which Crucifix tiers have exactly 2 uses?','Tier II and Tier III',['Tier I only','Tier I and II','Only Tier III'],'Tier I has just 1 use.','Only the lowest tier differs.',3]
+].forEach(([q,a,w,ex,h,lv],i)=>Q.push({id:'h'+i,m:'gear',lv,h,f:()=>({q,o:sh([a,...w]),a,ex})}));
+
+/* question bank: server edits layered over the built-in questions */
+const ORIG={};Q.forEach(q=>ORIG[q.id]={...q});
+const safe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/&lt;(\/?b|br)&gt;/g,'<$1>');
+const plain=s=>String(s).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+const _hf=hintFor;hintFor=c=>c.q.h||_hf(c);
+let OVR={};
+function resetQ(){Q.length=0;Object.values(ORIG).forEach(o=>Q.push({...o}))}
+function applyRec(r){
+ const i=Q.findIndex(x=>x.id===r.id);
+ if(r.off){if(i>=0)Q.splice(i,1);return}
+ const f=()=>{const a=safe(r.a);return{q:r.tf?`True or false?<br><b>${safe(r.q)}</b>`:safe(r.q),o:r.tf?['True','False']:sh([a,...(r.w||[]).map(safe)]),a,ex:safe(r.ex||'')}};
+ const b={id:r.id,m:r.m,g:r.g||undefined,lv:r.lv,h:r.h?safe(r.h):undefined,f};
+ if(i>=0)Object.assign(Q[i],b);else Q.push(b);
+}
+function applyAll(list){resetQ();OVR={};[...list].sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true})).forEach(r=>{OVR[r.id]=r;applyRec(r)})}
+async function loadQs(){
+ if(API){try{const j=await api('/questions');localStorage.setItem('gd_qs',JSON.stringify(j.qs));applyAll(j.qs);return}catch(e){}}
+}
+try{const c=JSON.parse(localStorage.getItem('gd_qs')||'null');if(c)applyAll(c)}catch(e){}
+
+/* admin editor */
+const CATS=[['ev','Evidence'],['tell','Tells'],['rule','Numbers & Myths'],['gear','Gear & Strategy'],['fake','Spot the Fake'],['gen','General Knowledge']];
+const LVN={1:'Easy',2:'Medium',3:'Hard',4:'Expert'};
+let AK=sessionStorage.getItem('gd_ak')||'',AD={cat:'all',lv:'all',s:'',p:0};
+const ah=()=>({'X-Admin-Key':AK});
+async function adminView(){
+ if(!AK)AK=prompt('Admin key (printed by: phasmo-academy admin <username>)')||'';
+ try{await api('/admin/check',{headers:ah()});sessionStorage.setItem('gd_ak',AK)}catch(e){AK='';sessionStorage.removeItem('gd_ak');alert('Admin access denied.');return menu()}
+ adminList();
+}
+function adminList(){
+ const rows=Q.filter(q=>(AD.cat==='all'||q.m===AD.cat)&&(AD.lv==='all'||q.lv==AD.lv)).map(q=>({q,t:plain(q.f().q)})).filter(x=>!AD.s||x.t.toLowerCase().includes(AD.s.toLowerCase()));
+ const page=rows.slice(AD.p*30,AD.p*30+30),hid=Object.values(OVR).filter(r=>r.off);
+ app.innerHTML=header()+`<div class="card"><b>🛠 Question editor</b> <span class="sm">· ${Q.length} active questions · changes go live for everyone</span>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select class="in" id="fc"><option value="all">All categories</option>${CATS.map(c=>`<option value="${c[0]}" ${AD.cat===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select><select class="in" id="fl"><option value="all">All levels</option>${[1,2,3,4].map(l=>`<option value="${l}" ${AD.lv==l?'selected':''}>${LVN[l]}</option>`).join('')}</select></div>
+ <input class="in" id="fs" placeholder="search question text, then press Enter" value="${AD.s.replace(/"/g,'&quot;')}">
+ <div class="row" style="justify-content:flex-start"><button class="go" id="nq" style="margin:0">➕ New question</button><button class="ghost" id="bk">Back</button></div>
+ <div class="sm">Showing ${page.length} of ${rows.length} ${AD.p>0?'<button class="ghost" id="pv">◀</button>':''} ${(AD.p+1)*30<rows.length?'<button class="ghost" id="nx2">▶</button>':''}</div>
+ ${page.map(({q,t})=>`<div class="ar"><b>L${q.lv}</b><span class="sm">${q.m}</span><span>${t.slice(0,120)}${OVR[q.id]?' ✏️':''}</span><button class="ghost" data-e="${q.id}">Edit</button></div>`).join('')}
+ ${hid.length?'<div class="sm" style="margin-top:12px">Hidden questions</div>'+hid.map(r=>`<div class="ar"><b>L${r.lv}</b><span class="sm">${r.m}</span><span>${plain(r.q).slice(0,120)}</span><button class="ghost" data-e="${r.id}">Edit</button></div>`).join(''):''}</div>`;
+ const re=()=>{AD.p=0;adminList()};
+ $('#fc').onchange=e=>{AD.cat=e.target.value;re()};$('#fl').onchange=e=>{AD.lv=e.target.value;re()};$('#fs').onchange=e=>{AD.s=e.target.value;re()};
+ $('#nq').onclick=()=>adminEdit();$('#bk').onclick=menu;
+ if($('#pv'))$('#pv').onclick=()=>{AD.p--;adminList()};if($('#nx2'))$('#nx2').onclick=()=>{AD.p++;adminList()};
+ app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>adminEdit(b.dataset.e));
+}
+function adminEdit(id){
+ let r;
+ if(id&&OVR[id])r=OVR[id];
+ else if(id){const q=Q.find(x=>x.id===id),d=q.f(),tf=d.o.length===2&&d.o[0]==='True';r={id,m:q.m,lv:q.lv,tf,q:tf?d.q.replace(/^True or false\?<br><b>/,'').replace(/<\/b>$/,''):d.q,a:d.a,w:d.o.filter(x=>x!==d.a),ex:d.ex||'',h:hintFor({q,d}),g:q.g||'',off:false}}
+ else r={m:'gen',lv:1,tf:false,q:'',a:'',w:[],ex:'',h:'',g:'',off:false};
+ const v=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'),sel=(a,cur)=>a.map(([k,n])=>`<option value="${k}" ${String(cur)===String(k)?'selected':''}>${n}</option>`).join('');
+ app.innerHTML=header()+`<div class="card"><b>${id?'Edit question <span class="sm">'+id+'</span>':'New question'}</b>
+ ${id&&!OVR[id]?'<div class="sm">Generated questions become fixed questions once you save them. You can use &lt;b&gt; and &lt;br&gt; in the text.</div>':''}
+ <label>Category</label><select class="in" id="qc">${sel(CATS,r.m)}</select>
+ <label>Level</label><select class="in" id="ql">${sel([[1,'Easy'],[2,'Medium'],[3,'Hard'],[4,'Expert']],r.lv)}</select>
+ <label>Type</label><select class="in" id="qt">${sel([['mc','Multiple choice'],['tf','True / False']],r.tf?'tf':'mc')}</select>
+ <label>Question${r.tf?' (the statement)':''}</label><textarea class="in" id="qq">${v(r.q)}</textarea>
+ <label>Correct answer <span class="sm">(True/False type: write True or False)</span></label><input class="in" id="qa" maxlength="120" value="${v(r.a)}">
+ <label>Wrong answers <span class="sm">(one per line, 1 to 3, multiple choice only)</span></label><textarea class="in" id="qw">${v((r.w||[]).join('\n'))}</textarea>
+ <label>Explanation</label><textarea class="in" id="qe">${v(r.ex)}</textarea>
+ <label>Hint <span class="sm">(a nudge, not the answer)</span></label><input class="in" id="qh" maxlength="200" value="${v(r.h)}">
+ <label>Ghost tag <span class="sm">(optional, feeds the ghost mastery chips)</span></label><select class="in" id="qg"><option value="">none</option>${NAMES.map(n=>`<option ${r.g===n?'selected':''}>${n}</option>`).join('')}</select>
+ <label class="sm"><input type="checkbox" id="qo" ${r.off?'checked':''}> Hide this question from the game</label>
+ <div class="err" id="er"></div>
+ <div class="row" style="justify-content:flex-start"><button class="go" id="sv" style="margin:0">Save</button><button class="ghost" id="cn">Cancel</button>${id&&OVR[id]?`<button class="ghost" id="dl">${r.custom?'Delete question':'Restore original'}</button>`:''}</div></div>`;
+ const val=s=>document.querySelector(s).value;
+ $('#cn').onclick=adminList;
+ $('#sv').onclick=async()=>{
+  const rec={id:id||undefined,m:val('#qc'),lv:+val('#ql'),tf:val('#qt')==='tf',q:val('#qq').trim(),a:val('#qa').trim(),w:val('#qw').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,3),ex:val('#qe').trim(),h:val('#qh').trim(),g:val('#qg'),off:$('#qo').checked};
+  if(!rec.q||!rec.a){$('#er').textContent='Question and correct answer are required.';return}
+  if(!rec.tf&&rec.w.length<1){$('#er').textContent='Add at least one wrong answer (one per line).';return}
+  if(rec.tf)rec.a=/^f/i.test(rec.a)?'False':'True';
+  try{await api('/admin/q',{method:'POST',headers:ah(),body:JSON.stringify({rec})});await loadQs();toast('Saved');adminList()}catch(e){$('#er').textContent=String(e)}};
+ if($('#dl'))$('#dl').onclick=async()=>{if(!confirm(r.custom?'Delete this question for everyone?':'Restore the original question?'))return;
+  try{await api('/admin/q/delete',{method:'POST',headers:ah(),body:JSON.stringify({id})});await loadQs();toast('Done');adminList()}catch(e){$('#er').textContent=String(e)}};
+}
+
 menu();
 </script></body></html>
