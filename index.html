@@ -323,7 +323,7 @@ menu=function(){clr();_menu3();const g=$('.grid');
  g.insertAdjacentHTML('beforeend','<button class="mode" id="tbm"><b>⏱️ Timed Blitz</b><small>10 questions · 15s each · 1.5× XP</small></button><button class="mode" id="nmm"><b>💀 Nightmare</b><small>20 questions · 8s · 3 lives · no hints · 2× XP</small></button>');
  g.append(g.querySelector('[data-m=miss]'));
  $('#tbm').onclick=()=>special('tb');$('#nmm').onclick=()=>special('nm');
- $('#reset').parentElement.insertAdjacentHTML('beforebegin',`<p style="text-align:center"><button class="ghost" id="hnt">💡 Hints: ${S.hints?'ON':'OFF'}</button> <button class="ghost" id="bdg">🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</button></p>`);
+ $('#reset').parentElement.insertAdjacentHTML('beforebegin',`<p style="text-align:center"><button class="ghost" id="hnt">💡 Hints: ${S.hints?'ON':'OFF'}</button> <button class="ghost" data-tool="settingsView">⚙ Settings</button><button class="ghost" id="bdg">🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</button></p>`);
  $('#hnt').onclick=()=>{S.hints=!S.hints;save();push();menu()};$('#bdg').onclick=badges;if($('#adm'))$('#adm').onclick=adminView;app.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>globalThis[b.dataset.tool]());
 };
 
@@ -396,26 +396,24 @@ function hintUI(){const f=$('#fb');if(!f||!R||R.nm||!R.cur||R.cur.ans)return;
 const _s5=show;
 show=function(){_s5();hintUI()};
 menu=function(){
- clr();Math.random=RND;R=null;S.ach=S.ach||{};
+ clr();Math.random=RND;R=null;S.ach=S.ach||{};applyTheme();
  const tot=mastered(Q),miss=Q.filter(q=>S.box[q.id]===0).length,L=S.dif||'ins';
  const cnt=k=>{const ids=k==='all'?Q:Q.filter(q=>q.m===k);return mastered(ids)+'/'+ids.length+' mastered'};
  const D5=[['ins','Insane'],['1','Easy'],['2','Medium'],['3','Hard'],['4','Expert']];
- const study=['all','ev','tell','rule','gear','fake','gen'].map(k=>`<button class="mode" data-m="${k}"><b>${MODES[k][0]}</b><small>${MODES[k][1]}</small><br><small>${cnt(k)}</small></button>`).join('')+'<button class="mode hot" data-tool="phasChecker"><b>🧰 Phas Checker</b><small>Live checklist: rule ghosts out as you play</small></button><button class="mode" data-tool="factsView"><b>📖 Fun Facts</b><small>Flip through ghost facts · no points</small></button>';
+ const study=['all','ev','tell','rule','gear','fake','gen','hunt','curse'].map(k=>`<button class="mode" data-m="${k}"><b>${(MODES[k]||[k,''])[0]}</b><small>${(MODES[k]||[k,''])[1]}</small><br><small>${cnt(k)}</small></button>`).join('');
  const chips=NAMES.map(n=>{const all=Q.filter(q=>q.g===n);if(!all.length)return'';const qs=all.filter(q=>S.box[q.id]!==undefined),avg=qs.length?qs.reduce((a,q)=>a+S.box[q.id],0)/qs.length:-1;return`<span class="chip ${avg<0?'':'c'+Math.min(3,Math.floor(avg))}">${n}</span>`}).join('');
  app.innerHTML=header()+
  `<div class="card"><b>Mastery: ${tot}/${Q.length}</b> <span style="color:var(--dim)">(mastered = 3 right in a row)</span><div class="bar"><i style="width:${tot/Q.length*100}%"></i></div></div>`+
  `<div class="sec">Difficulty</div><div class="card"><div class="chips">${D5.map(([k,n])=>`<button class="chip ${L===k?'c3':''}" data-d="${k}">${n} · ${k==='ins'?Q.length:Q.filter(q=>q.lv==k).length}</button>`).join('')}</div><div style="color:var(--dim);font-size:.82rem;margin-top:8px">Insane = every question. Harder tiers pay more XP.</div></div>`+
- `<div class="row"><button class="ghost" id="hnt">💡 Hints: ${S.hints?'ON':'OFF'}</button><button class="ghost" id="bdg">🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</button>${ADMIN?`<button class="ghost" id="srv">⚙ Server: ${API?'set':'not set'}</button>`:''}${ISADMIN?'<button class="ghost" id="adm">🛠 Admin: questions</button>':''}</div>`+
+ `<div class="row"><button class="ghost" id="hnt">💡 Hints: ${S.hints?'ON':'OFF'}</button><button class="ghost" data-tool="settingsView">⚙ Settings</button><button class="ghost" id="bdg">🏅 Badges ${Object.keys(S.ach).length}/${BD.length}</button>${ADMIN?`<button class="ghost" id="srv">⚙ Server: ${API?'set':'not set'}</button>`:''}${ISADMIN?'<button class="ghost" id="adm">🛠 Admin: questions</button>':''}</div>`+
  `<div class="sec">Study modes</div><div class="grid">${study}</div>`+
  `<div class="sec">Challenges</div><div class="grid">`+
  `<button class="mode hot" id="tbm"><b>⏱️ Timed Blitz</b><small>10 questions · 15s each · 1.5× XP</small></button>`+
  `<button class="mode red" id="nmm"><b>💀 Nightmare</b><small>20 questions · 8s · 3 lives · no hints · 2× XP</small></button>`+
  `<button class="mode hot" id="dly"><b>📅 Daily Challenge</b><small>Same 10 for everyone · daily streak ${S.ds||0}</small></button>`+
- `<button class="mode hot" id="brd"><b>🏆 Leaderboard, Friends & Wall of Fame</b><small>${A?'Logged in as '+A.n:'Log in to compete'}</small></button>`+
- `<button class="mode hot" data-tool="factQuiz"><b>❓ Fact Quiz</b><small>Fun facts, each followed by a question · 8 XP per correct answer</small></button>`+
- `<button class="mode" data-m="miss"><b>Review Misses</b><small>Only things you've got wrong</small><br><small>${miss} to review</small></button></div>`+
+ `<button class="mode" data-m="miss"><b>Review Misses</b><small>Only things you've got wrong</small><br><small>${miss} to review</small></button><button class="mode hot" data-tool="caseFiles"><b>🗂 Case Files</b><small>5 investigations · rotates daily or weekly · bonus XP</small></button><button class="mode red" data-tool="ghostRoulette"><b>🎲 Ghost Roulette</b><small>10 rounds · 3 lives · streak bonus XP</small></button></div>`+
  (S.xp>=3500?`<p style="text-align:center"><button class="go" id="pre">⭐ Prestige now (max rank reached)</button></p>`:`<p style="color:var(--dim);font-size:.85rem;text-align:center">Reach Ghost Whisperer (3500 XP) to Prestige: +10% XP and a streak shield per star (max 3).</p>`)+
- `<div class="sec">Ghost mastery</div><div class="card"><div style="color:var(--dim);font-size:.85rem;margin-bottom:8px">Red = weak, green = solid, grey = not seen yet</div><div class="chips">${chips}</div></div>`+
+ `<div class="sec">Tools</div><div class="grid"><button class="mode hot" data-tool="phasChecker"><b>🧰 Phas Checker</b><small>Live in-game checklist: rule ghosts out as you play</small></button><button class="mode" data-tool="factsView"><b>📖 Fun Facts</b><small>Flip through ghost facts · optional Ask me quiz</small></button></div><div class="sec">Community</div><div class="grid"><button class="mode hot" id="brd"><b>🏆 Leaderboard, Friends & Wall of Fame</b><small>${A?'Logged in as '+A.n:'Log in to compete'}</small></button></div><div class="sec">Ghost mastery</div><div class="card"><div style="color:var(--dim);font-size:.85rem;margin-bottom:8px">Red = weak, green = solid, grey = not seen yet</div><div class="chips">${chips}</div></div>`+
  `<p style="text-align:center"><button class="ghost" id="reset">Reset progress (keeps prestige)</button></p><footer>Progress saves in this browser${A?' and syncs to your account':''}.</footer>`;
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dif=b.dataset.d;save();push();menu()});
@@ -659,7 +657,7 @@ function ffQ(f){const k=ffKind(f[1]),all=[...new Set(FACTS.map(x=>x.split(' = ')
 function factsView(){FF.ph='read';ffRender()}
 function ffRender(){
  const f=FACTS[FF.o[FF.i]].split(' = '),n=FF.o.length;let body;
- const ctl=FF.quiz?`<div class="card"><b>❓ Fact Quiz</b> <span class="sm">· read each fact, then answer a question about it · 8 XP per correct answer</span></div>`:`<div class="row"><button class="ghost" id="fa">❓ Ask me: ${FF.ask?'ON (earn XP)':'OFF (no points)'}</button><button class="ghost" id="fs">🔀 Shuffle</button></div>`;
+ const ctl=`<div class="row"><button class="ghost" id="fa">❓ Ask me: ${FF.ask?'ON (earn XP)':'OFF (no points)'}</button><button class="ghost" id="fs">🔀 Shuffle</button></div>`;
  if(FF.ph==='read')body=`<div class="card ff"><div class="sm">Fact ${FF.i+1} of ${n}</div><div class="t">${f[0]}</div><div class="sm" style="margin:6px 0">=</div><div class="r">${f[1]}</div></div><div class="row"><button class="ghost" id="fp">◀ Back</button><button class="go" id="fn" style="margin:0">${FF.ask?'Test me ▶':'Next ▶'}</button></div>`;
  else{const c=FF.cur;body=`<div class="card"><div class="tag">Ask me · fact ${FF.i+1} of ${n}</div><div class="q">${c.q}</div>${c.o.map((o,i)=>`<button class="opt" data-fa="${i}">${o}</button>`).join('')}<div id="ffb"></div></div>`}
  app.innerHTML=header()+ctl+body;
@@ -688,8 +686,184 @@ app.addEventListener('click',e=>{
  app.querySelectorAll('.ckrst').forEach(x=>{x.textContent='⚠ Tap again to confirm reset';x.classList.add('arm')});
  setTimeout(()=>{if(ckArm&&Date.now()-ckArm>=3900){ckArm=0;app.querySelectorAll('.ckrst').forEach((x,i)=>{x.textContent=i?'🔄 Reset checker (start a new game)':'🔄 Reset checker';x.classList.remove('arm')})}},4000);
 });
-function factsView(){FF.quiz=false;FF.ask=localStorage.getItem('gd_ffask')==='1';FF.ph='read';FF.i=0;ffRender()}
-function factQuiz(){FF.quiz=true;FF.ask=true;FF.o=sh(FACTS.map((_,i)=>i));FF.i=0;FF.ph='read';ffRender()}
+function factsView(){FF.ask=localStorage.getItem('gd_ffask')==='1';FF.ph='read';ffRender()}
+
+/* ===== v10: Hunt Academy, Cursed Possessions, Case Files, Ghost Roulette, settings ===== */
+document.head.insertAdjacentHTML('beforeend','<style>body.plain .mode.hot,body.plain .mode.red{border-color:var(--line);background:var(--card)}body.plain span.chip{border-color:var(--line)!important;color:var(--dim)!important}ul.cl{margin:8px 0;padding-left:20px}ul.cl li{margin:5px 0}</style>');
+function applyTheme(){if(document.body&&document.body.classList)document.body.classList.toggle('plain',!!S.plain)}
+MODES.hunt=['Hunt Academy','Hunts, speeds, hiding, survival'];
+MODES.curse=['Cursed Possessions','Tarot, mirror, Ouija and friends'];
+CATS.push(['hunt','Hunt Academy'],['curse','Cursed Possessions']);
+// [question, correct, wrongs, explanation, hint, level]
+const HUNT=[
+['A hunt can normally begin once the team\'s average sanity falls below…','50%',['30%','65%','75%'],'50% is the baseline many ghosts shift up or down.','Most ghosts share this baseline; a few change it.',1],
+['Which ghost can start a hunt at any sanity level?','Demon',['Spirit','Oni','Mare'],'Its hunts are not tied to sanity.','Its name suggests no mercy.',1],
+['Which ghost will not hunt while a player is in its room?','Shade',['Poltergeist','Wraith','Banshee'],'It also hunts late, at 35%.','A shy ghost.',2],
+['After incense (smudge) in its room, how long can a standard ghost not hunt?','90 seconds',['30 seconds','60 seconds','180 seconds'],'Spirit gets 180 s and Demon only 60 s.','Spirit has the longest and Demon the shortest.',2],
+['What is a Revenant\'s speed when it cannot see you?','1.0 m/s',['1.7 m/s','2.0 m/s','3.0 m/s'],'It only hits about 3.0 m/s once it sees you.','Slow when it is searching.',2],
+['What is a Revenant\'s speed once it sees you?','3.0 m/s',['1.0 m/s','1.7 m/s','2.2 m/s'],'Break line of sight to slow it down.','The top of the normal speed range.',2],
+['Which ghost gets fastest at very low sanity?','Moroi',['Revenant','Raiju','Hantu'],'It can reach about 3.7 m/s.','It feeds on lost sanity.',3],
+['What are The Twins\' two hunt speeds?','1.5 and 1.9 m/s',['1.0 and 3.0 m/s','1.7 and 2.5 m/s','0.4 and 3.0 m/s'],'One speed per twin.','Plural name, plural speeds.',3],
+['Which ghost keeps finding you even when you hide?','Deogen',['Moroi','Thaye','Yokai'],'It always knows where you are.','It is almost omniscient.',2],
+['Which ghost ends a hunt instead of killing you in a hiding spot?','Aswang',['Deogen','Demon','Shade'],'It also gets no grace period on its next hunt.','It cannot finish a kill there.',3],
+['When is a Hantu at its fastest?','In a freezing room (breaker off)',['In a warm room','While players talk','At low sanity'],'It reaches about 2.7 m/s in the cold.','It loves the cold.',3],
+['When does a Jinn get its speed boost?','Breaker on, and it sees you from a distance',['Breaker off','You are hiding','The room is dark'],'It reaches about 2.5 m/s.','Its boost needs power.',3],
+['Which ghost speeds up near active electronics?','Raiju',['Jinn','Hantu','Wraith'],'It also flickers electronics from 15 m.','It is the electric one.',2],
+['Mare hunts at 60% in the dark. What is its threshold in the light?','40%',['35%','50%','70%'],'Light makes it hunt later.','Lower than 50%.',3],
+['Yokai\'s hunt threshold rises to 80% when players…','Talk near it',['Sprint nearby','Throw things','Light candles'],'Stay quiet near a Yokai.','It hates noise.',3],
+['Kormos hunts sooner (70%) when a player…','Sprints',['Talks','Uses a camera','Stands still'],'It tracks sound, not sight.','It is blind.',4],
+['What hunt threshold does Thaye start at?','75%',['35%','50%','60%'],'It drops as Thaye ages.','Starts high and falls over time.',4],
+['Which ghost hunts after three flames are blown out?','Onryo',['Shade','Phantom','Goryo'],'Count the blow-outs, not the candles.','It fears fire.',2],
+['Which ghost\'s hunt footsteps are only audible from about 12 m?','Myling',['Wraith','Oni','Revenant'],'It is unusually quiet.','You will hear it late.',3],
+['What is the slowest speed Deildegast can drop to after many throws?','0.4 m/s',['1.0 m/s','1.7 m/s','2.0 m/s'],'It starts at 3.0 m/s and loses 0.1 per throw.','It wears itself out.',4],
+['How fast is Deogen when it is very close to you?','0.4 m/s',['1.7 m/s','3.0 m/s','3.7 m/s'],'It is very fast from far away.','Slow when it gets close.',4],
+['Which ghost hears you only within about 2.5 m?','Yokai',['Myling','Kormos','Mare'],'Its hearing range is tiny.','It hates noise but barely hears.',3],
+['Which ghost can shapeshift its model during a hunt?','Obake',['Mimic','Phantom','Moroi'],'It also leaves 6-finger prints.','Its name hints at changing shape.',3]
+].forEach(([q,a,w,ex,hh,lv],i)=>Q.push({id:'u'+i,m:'hunt',lv,h:hh,f:()=>({q,o:sh([a,...w]),a,ex})}));
+const CURSE=[
+['How many cursed possessions are there?','7',['5','6','10'],'Ouija Board, Music Box, Haunted Mirror, Tarot Cards, Summoning Circle, Voodoo Doll and Monkey Paw.','Count them off by name.',1],
+['Which was the first cursed possession ever added?','Ouija Board',['Music Box','Haunted Mirror','Monkey Paw'],'The others arrived in the Cursed Possessions update.','You can ask it questions.',2],
+['What can happen if the Ouija Board shatters?','A cursed hunt starts',['Your sanity is restored','The ghost leaves','Nothing'],'The wrong question can also start one.','Broken boards anger the ghost.',2],
+['What can the Haunted Mirror help you find?','Where the ghost is',['Fingerprints','The ghost name','Your teammates'],'Use it only briefly.','Look into it to see the ghost.',1],
+['What does looking into the Haunted Mirror for longer do?','Drains more sanity',['Restores sanity','Reveals evidence','Slows the ghost'],'If your sanity hits 0 it cracks.','Every second costs you.',1],
+['What happens when the Haunted Mirror cracks?','A cursed hunt begins and it cannot be used again',['Your sanity is restored','The ghost room is revealed forever','It repairs itself'],'Cracked mirrors are finished.','Think of broken glass.',2],
+['Which cursed possession is drawn on the floor?','Summoning Circle',['Voodoo Doll','Music Box','Monkey Paw'],'It is not carried like the others.','Look at the ground.',1],
+['What does the Monkey Paw do?','Grants wishes with a downside',['Shows the ghost room','Revives a teammate','Blocks hunts'],'Each wish has a catch.','Be careful what you wish for.',1],
+['How many wishes does the Monkey Paw grant by default?','3',['1','5','7'],'Three, or more depending on the difficulty reward multiplier.','Fewer than a handful.',3],
+['What does using the Voodoo Doll force the ghost to do?','Interact, at a sanity cost',['Hunt immediately','Leave its room','Turn the breaker off'],'Mind your sanity.','Think pins.',2],
+['What is special about a cursed hunt?','It ignores sanity and cooldowns',['It only lasts 10 seconds','Only a Demon can start it','It cannot kill'],'They are also tougher than normal hunts.','Normal rules do not apply.',3],
+['What does The Sun do?','Restores sanity to 100%',['Drops sanity to 0%','Gains 25% sanity','Revives a teammate'],'The opposite of The Moon.','Think of light.',1],
+['What does The Moon do?','Drops sanity to 0%',['Restores sanity to 100%','Loses 25% sanity','Starts a hunt'],'The opposite of The Sun.','Think of darkness.',1],
+['What does Death do?','Starts a cursed hunt',['Kills you instantly','Starts a ghost event','Revives a teammate'],'The Hanged Man is the instant-kill card.','Not the card that kills you outright.',2],
+['What does The Hanged Man do?','Kills the player instantly',['Starts a cursed hunt','Locks the ghost in place','Drops sanity to 0%'],'It is the rarest card, about 1%.','The deadliest card.',2],
+['What does The Devil do?','Triggers a ghost event',['Starts a cursed hunt','Restores sanity','Revives a teammate'],'It targets the player nearest the ghost.','Think manifestation.',2],
+['What does The Hermit do?','Sends the ghost to its room and holds it there for about a minute',['Hides you from the ghost','Gives a free crucifix','Starts a hunt'],'No hunts or movement for that minute.','It traps the ghost.',3],
+['What does The High Priestess do?','Revives a dead teammate',['Restores sanity','Starts a ghost event','Blocks a hunt'],'If nobody is dead, the next death is undone.','She brings people back.',2],
+['What does The Tower do?','Causes a ghost interaction and boosts activity for about 20 seconds',['Starts a hunt','Restores sanity','Kills the user'],'Useful for finding evidence.','It stirs up the ghost.',3],
+['What happens when The Wheel of Fortune burns green?','You gain 25% sanity',['You lose 25% sanity','Sanity drops to 0%','A hunt starts'],'Burning red does the opposite.','Green means good.',3],
+['What does The Fool do?','Nothing, it just looks like another card first',['Revives a teammate','Starts a ghost event','Restores sanity'],'It copies another card before turning into The Fool.','A harmless trick.',2],
+['Which tarot card is the rarest?','The Hanged Man',['The Sun','The Moon','Death'],'Roughly a 1% chance.','Think of the deadliest card.',4],
+['What colour does The Sun burn?','Yellow',['Blue','Pink','White'],'The Tower burns blue, The Devil pink, The Moon white.','Think of sunshine.',4]
+].forEach(([q,a,w,ex,hh,lv],i)=>Q.push({id:'z'+i,m:'curse',lv,h:hh,f:()=>({q,o:sh([a,...w]),a,ex})}));
+Q.filter(q=>q.m==='hunt'||q.m==='curse').forEach(q=>ORIG[q.id]={...q});
+
+/* settings */
+function settingsView(){
+ const row=(id,t,d,on)=>`<div class="tr"><span>${t}<div class="sm">${d}</div></span><button class="chip ${on?'c3':''}" id="${id}">${on?'ON':'OFF'}</button></div>`;
+ app.innerHTML=header()+`<div class="card"><b>⚙ Settings</b> <span class="sm">· saved to your account</span>${row('s1','💡 Hints in quizzes','Adds a Hint button to questions',S.hints)}${row('s2','🎨 Blank cards','ON removes every colour tint from the cards and tags',S.plain)}</div><p><button class="go" id="sb">Back</button></p>`;
+ const q=s=>document.querySelector(s);
+ q('#s1').onclick=()=>{S.hints=!S.hints;save();push();settingsView()};
+ q('#s2').onclick=()=>{S.plain=!S.plain;applyTheme();save();push();settingsView()};
+ q('#sb').onclick=menu;
+}
+
+/* Case Files */
+BD.push(['cf','🗂️','Case Closed','Solve a full Case File 5/5',s=>(s.cf||0)>=1]);
+const UN={'The Twins':'Twins','The Mimic':'Mimic'};
+const DEC={};FACTS.forEach(f=>{const [t,r]=f.split(' = '),g=UN[r]||r;if(ffKind(r)==='g'&&G[g])(DEC[g]=DEC[g]||[]).push(t)});
+const cfSet=g=>g==='Mimic'?'SUFO':G[g];
+const cfLeft=cl=>GL.filter(x=>cl.every(c=>c.keep(x)));
+const cfKeep=(t,a)=>x=>!((t.out&&t.out[a])||[]).includes(x)&&(!(t.only&&t.only[a])||x===t.only[a]);
+function cfPool(g){
+ const set=cfSet(g),p=[];
+ [...set].forEach(k=>p.push({text:`Recorded: ${evn(k)}`,keep:x=>cfSet(x).includes(k)}));
+ [...'EDUFOWS'].filter(k=>!set.includes(k)).forEach(k=>p.push({text:`Checked thoroughly: no ${evn(k)}`,keep:x=>!cfSet(x).includes(k),neg:true}));
+ TESTS.forEach(t=>Object.keys({...(t.out||{}),...(t.only||{})}).forEach(a=>{const k=cfKeep(t,a);if(!k(g))return;
+  p.push({text:t.id==='gender'?'The ghost has a male voice':(t.q.endsWith('?')?t.q+' Yes':t.q+': Yes'),keep:k,neg:true})}));
+ (DEC[g]||[]).forEach(t=>p.push({text:`Witnessed: ${t}`,keep:x=>x===g,dec:true}));
+ return p}
+function cfMake(level){
+ for(let tr=0;tr<300;tr++){
+  const g=level<=2?pick(1,[...CL])[0]:level===3?pick(1,GL)[0]:pick(1,GL.filter(x=>!CL.has(x)))[0];
+  const pool=cfPool(g),dec=pool.filter(c=>c.dec),oth=sh(pool.filter(c=>!c.dec)),cl=[],need=[2,3,4,5,6][level-1];
+  if(level<=2&&dec.length)cl.push(dec[0]);
+  let i=0;while((cfLeft(cl).length>1||cl.length<need)&&i<oth.length)cl.push(oth[i++]);
+  if(level===5&&!cl.some(c=>c.neg)){const n=oth.find(c=>c.neg&&!cl.includes(c));if(n)cl.push(n)}
+  if(cfLeft(cl).length===1)return{g,level,cl:sh(cl)}
+ }}
+let CF={rot:localStorage.getItem('gd_cfrot')||'d',cases:[],i:0,score:0,res:[],xp:0,hinted:false};
+const cfKey=r=>{const d=new Date(),day=Math.floor(d.getTime()/864e5);return r==='w'?'w'+Math.floor((day+3)/7):r==='d'?'d'+d.toISOString().slice(0,10):'r'+Date.now()};
+function caseFiles(){
+ const done=JSON.parse(localStorage.getItem('gd_cf')||'{}'),k=cfKey(CF.rot),got=!!done[k];
+ app.innerHTML=header()+`<div class="card"><b>🗂 Case Files</b><p>Work through <b>5 investigations</b>. Each case lists clues you have gathered. Name the ghost. Cases get harder each time, and the last one has no hints.</p><ul class="cl"><li>Bonus XP for solving all five</li><li>Hints cost 30% of that case's XP and are off for case 5 and on Expert difficulty</li></ul><div class="sm">Case set</div><div class="chips" style="margin:6px 0">${[['d','Daily'],['w','Weekly'],['r','Random (practice)']].map(([v,n])=>`<button class="chip ${CF.rot===v?'c3':''}" data-r="${v}">${n}</button>`).join('')}</div><div class="sm">${CF.rot==='r'?'Random cases give no XP.':got?'You already earned XP for this set. Replay for practice.':'Everyone gets the same set until it rotates. XP is earned once per set.'}</div><button class="go" id="cfs">Open the case files</button> <button class="ghost" id="cfb2">Back</button></div>`;
+ const q=s=>document.querySelector(s);
+ app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{CF.rot=b.dataset.r;localStorage.setItem('gd_cfrot',CF.rot);caseFiles()});
+ q('#cfs').onclick=()=>cfStart();q('#cfb2').onclick=menu;
+}
+function cfStart(){
+ const key=cfKey(CF.rot),seeded=CF.rot!=='r',keep=Math.random,done=JSON.parse(localStorage.getItem('gd_cf')||'{}');
+ if(seeded)Math.random=mulberry([...key].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7));
+ try{CF.cases=[1,2,3,4,5].map(cfMake)}finally{Math.random=keep}
+ Object.assign(CF,{i:0,score:0,res:[],xp:0,key,seeded,elig:seeded&&!done[key],locked:false});cfShow();
+}
+function cfShow(){
+ const c=CF.cases[CF.i],stars='★'.repeat(c.level)+'☆'.repeat(5-c.level),hintOK=S.hints&&c.level<5&&S.dif!=='4';CF.hinted=false;CF.locked=false;
+ app.innerHTML=header()+`<div class="card"><div class="tag">Case file ${CF.i+1} of 5 · difficulty ${stars}</div><b>Investigation notes</b><ul class="cl">${c.cl.map(x=>`<li>${x.text}</li>`).join('')}</ul><div id="cfh">${hintOK?'<button class="ghost" id="cfhint">💡 Hint (−30% XP)</button>':`<div class="sm">${c.level===5||S.dif==='4'?'No hints on the hardest cases.':'Turn on hints in Settings to use them.'}</div>`}</div><div class="ckh" style="margin-top:12px">Which ghost is it?</div><div class="gg">${GL.map(g=>`<button class="gi" data-cg="${g}">${dn(g)}</button>`).join('')}</div><div id="cfb"></div></div><p><button class="ghost" id="cfq">Quit</button></p>`;
+ const q=s=>document.querySelector(s);
+ q('#cfq').onclick=caseFiles;
+ if(q('#cfhint'))q('#cfhint').onclick=()=>{CF.hinted=true;const left=cfLeft(c.cl.slice(0,Math.ceil(c.cl.length/2))).filter(x=>x!==c.g),ns=pick(3,left.length>=3?left:GL.filter(x=>x!==c.g));q('#cfh').innerHTML=`<div class="ex">💡 It is not: ${ns.map(dn).join(', ')}</div>`};
+ app.querySelectorAll('[data-cg]').forEach(b=>b.onclick=()=>{
+  if(CF.locked)return;CF.locked=true;
+  const ok=b.dataset.cg===c.g,pts=Math.round(c.level*8*(CF.hinted?.7:1));
+  app.querySelectorAll('.gi').forEach(x=>{x.disabled=true;if(x.dataset.cg===c.g)x.classList.add('sel');else if(x===b)x.classList.add('x')});
+  if(ok){CF.score++;if(CF.elig){S.xp+=pts;CF.xp+=pts;S.n=(S.n||0)+1}}
+  CF.res.push({g:c.g,ok});
+  const tl=T.find(x=>x[0]===c.g);
+  q('#cfb').innerHTML=`<div class="ex"><b>${ok?'Case solved!'+(CF.elig?' +'+pts+' XP':''):'Not quite.'}</b> It was the <b>${dn(c.g)}</b>. ${tl?tl[1]+'.':''}</div><button class="go" id="cfn">${CF.i>=4?'Finish':'Next case'}</button>`;
+  q('#cfn').onclick=()=>{CF.i++;CF.i>=5?cfEnd():cfShow()};
+ });
+}
+function cfEnd(){
+ const all=CF.score===5;
+ if(CF.elig){if(all){S.xp+=60;CF.xp+=60;S.cf=(S.cf||0)+1}const d=JSON.parse(localStorage.getItem('gd_cf')||'{}');d[CF.key]=1;localStorage.setItem('gd_cf',JSON.stringify(d))}
+ chk();save();push();
+ app.innerHTML=header()+`<div class="card"><div class="tag">Case files closed</div><div class="q">${CF.score} of 5 solved ${all?'🎉':''}</div>${CF.elig?`<div class="ex"><b>+${CF.xp} XP</b>${all?' including the 60 XP bonus for solving all five':''}</div>`:'<div class="sm">No XP for this set (practice or already earned).</div>'}${CF.res.map((r,i)=>`<div class="ex">Case ${i+1}: ${r.ok?'✅':'❌'} ${dn(r.g)}</div>`).join('')}<button class="go" id="cfm">Back to case files</button> <button class="ghost" id="cfh2">Home</button></div>`;
+ document.querySelector('#cfm').onclick=caseFiles;document.querySelector('#cfh2').onclick=menu;
+}
+
+/* Ghost Roulette */
+let GR={};
+function grRound(i){
+ const level=Math.min(5,Math.floor(i/2)+1);
+ if(Math.random()<0.4){
+  for(let tr=0;tr<50;tr++){
+   const g=pick(1,Object.keys(DEC).filter(x=>level>2||CL.has(x)))[0];if(!g)break;
+   const pool=cfPool(g).filter(c=>c.dec||(c.neg&&!/^Checked/.test(c.text))),dec=pool.find(c=>c.dec);if(!dec)continue;
+   const cl=[dec,...sh(pool.filter(c=>!c.dec)).slice(0,Math.min(level-1,3))];
+   if(cfLeft(cl).length===1)return{g,level,noEv:true,cl:sh(cl)};
+  }
+ }
+ return{...cfMake(level),noEv:false}}
+function ghostRoulette(){
+ app.innerHTML=header()+`<div class="card"><b>🎲 Ghost Roulette</b><p>Identify as many ghosts as you can. <b>10 rounds</b>, each with a handful of behavioural clues. Some rounds include evidence, others have none. The choices widen and the clues get harder as you go.</p><ul class="cl"><li>3 wrong answers and your run ends</li><li>Bonus XP for consecutive correct answers</li><li>Every run is different</li></ul><button class="go" id="grs">Spin the wheel</button> <button class="ghost" id="grb">Back</button></div>`;
+ document.querySelector('#grs').onclick=grStart;document.querySelector('#grb').onclick=menu;
+}
+function grStart(){GR={i:0,lives:3,streak:0,best:0,correct:0,xp:0,locked:false};grShow()}
+function grShow(){
+ const r=GR.round=grRound(GR.i);GR.locked=false;
+ const n=GR.i<3?4:GR.i<6?6:GR.i<8?10:30,opts=n>=30?GL:sh([r.g,...pick(n-1,GL.filter(x=>x!==r.g))]);
+ app.innerHTML=header()+`<div class="card"><div class="tag">Round ${GR.i+1} of 10 · ${'❤️'.repeat(GR.lives)}${'🖤'.repeat(3-GR.lives)} · streak ${GR.streak}</div><div class="bar"><i style="width:${GR.i*10}%"></i></div><b>${r.noEv?'No evidence this round: go on behaviour alone':'Evidence round'}</b><ul class="cl">${r.cl.map(x=>`<li>${x.text}</li>`).join('')}</ul><div class="ckh">Which ghost is it? <span class="sm">(${opts.length} choices)</span></div><div class="gg">${opts.map(g=>`<button class="gi" data-gr="${g}">${dn(g)}</button>`).join('')}</div><div id="grfb"></div></div><p><button class="ghost" id="grq">Quit run</button></p>`;
+ const q=s=>document.querySelector(s);
+ q('#grq').onclick=ghostRoulette;
+ app.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{
+  if(GR.locked)return;GR.locked=true;
+  const ok=b.dataset.gr===r.g;let pts=0;
+  app.querySelectorAll('.gi').forEach(x=>{x.disabled=true;if(x.dataset.gr===r.g)x.classList.add('sel');else if(x===b)x.classList.add('x')});
+  if(ok){GR.streak++;GR.correct++;GR.best=Math.max(GR.best,GR.streak);pts=5+3*(r.level-1)+Math.min(GR.streak-1,10)*2;GR.xp+=pts;S.xp+=pts;S.n=(S.n||0)+1;S.best=Math.max(S.best||0,GR.streak)}
+  else{GR.lives--;GR.streak=0}
+  chk();save();push();
+  const tl=T.find(x=>x[0]===r.g),over=GR.lives<=0||GR.i>=9;
+  q('#grfb').innerHTML=`<div class="ex"><b>${ok?'Correct! +'+pts+' XP'+(GR.streak>1?' (streak '+GR.streak+')':''):'Wrong. '+GR.lives+' '+(GR.lives===1?'life':'lives')+' left.'}</b> It was the <b>${dn(r.g)}</b>. ${tl?tl[1]+'.':''}</div><button class="go" id="grn">${over?'Finish':'Next round'}</button>`;
+  q('#grn').onclick=()=>{if(over)grEnd();else{GR.i++;grShow()}};
+ });
+}
+function grEnd(){
+ const full=GR.lives>0&&GR.i>=9;if(full){GR.xp+=30;S.xp+=30}
+ chk();save();push();
+ app.innerHTML=header()+`<div class="card"><div class="tag">Run over</div><div class="q">${GR.correct} correct · best streak ${GR.best} ${full?'🎉':''}</div><div class="ex"><b>+${GR.xp} XP</b>${full?' including the 30 XP bonus for surviving all 10 rounds':''}</div><button class="go" id="gra">Spin again</button> <button class="ghost" id="grh">Home</button></div>`;
+ document.querySelector('#gra').onclick=grStart;document.querySelector('#grh').onclick=menu;
+}
+applyTheme();
 
 menu();
 </script></body></html>
